@@ -1,0 +1,1918 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>水豚小窝 · 个人生活与学委事务 Web 管理系统</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}" />
+</head>
+<body data-theme="onsen">
+  <!-- 暖呼呼温泉氛围背景层（轻盈蒸汽 + 漂浮橘子，不抢主内容视觉） -->
+  <div class="onsen-ambient" aria-hidden="true">
+    <div class="steam" style="left:12%;width:220px;height:220px;--dur:13s;--delay:0s;"></div>
+    <div class="steam" style="left:46%;width:260px;height:260px;--dur:15s;--delay:2.4s;"></div>
+    <div class="steam" style="left:78%;width:210px;height:210px;--dur:12s;--delay:4.2s;"></div>
+    <span class="yuzu-float" style="right:4%;bottom:7%;--dur:8s;">🍊</span>
+    <span class="yuzu-float" style="right:16%;top:9%;--dur:9.5s;font-size:18px;">✨</span>
+    <span class="firefly" style="left:22%;top:28%;--dur:7s;--delay:0s;"></span>
+    <span class="firefly" style="left:64%;top:18%;--dur:9s;--delay:1.8s;"></span>
+    <span class="firefly" style="left:82%;top:62%;--dur:8s;--delay:3.1s;"></span>
+    <span class="firefly" style="left:36%;top:74%;--dur:10s;--delay:2.4s;"></span>
+  </div>
+
+  <!-- 移动端顶部展开栏 -->
+  <div class="mobile-topbar">
+    <button id="mobileMenuBtn" class="icon-btn" type="button" aria-label="展开导航">☰</button>
+    <div class="mobile-brand">
+      <img src="{{ url_for('static', filename='img/lulu/lulu3d_03_laugh.jpg') }}" alt="噜噜" />
+      <span>水豚小窝</span>
+    </div>
+    <span id="mobileWeekBadge" class="pill pill-soft">第14周</span>
+  </div>
+
+  <div class="app-layout">
+    <!-- ==================== 左侧固定水豚导航栏 ==================== -->
+    <aside id="sidebar" class="sidebar">
+      <div class="sidebar-brand">
+        <img class="brand-photo" src="{{ url_for('static', filename='img/lulu/lulu3d_03_laugh.jpg') }}" alt="水豚噜噜" />
+        <div class="brand-info">
+          <div class="brand-name">水豚小窝 <span id="timeGreetChip" class="time-greet-chip">♨️</span></div>
+          <div class="brand-sub" id="sidebarSubText">软件工程示例班 · 学委空间</div>
+        </div>
+      </div>
+
+      <nav class="nav-list" aria-label="功能导航">
+        <div class="nav-group-label">个人生活</div>
+        <button class="nav-item active" data-page="overview" type="button">
+          <span class="nav-icon">🏠</span>
+          <span class="nav-label">水豚总览</span>
+        </button>
+        <button class="nav-item" data-page="expenses" type="button">
+          <span class="nav-icon">💳</span>
+          <span class="nav-label">消费账单 &amp; OCR</span>
+        </button>
+        <button class="nav-item" data-page="checkins" type="button">
+          <span class="nav-icon">🏃</span>
+          <span class="nav-label">学习与跑步打卡</span>
+        </button>
+        <button class="nav-item" data-page="schedule" type="button">
+          <span class="nav-icon">📅</span>
+          <span class="nav-label">多学期课表</span>
+        </button>
+
+        <div class="nav-group-label">学委与部长</div>
+        <button class="nav-item" data-page="roster" type="button">
+          <span class="nav-icon">📋</span>
+          <span class="nav-label">班级点名册</span>
+        </button>
+        <button class="nav-item" data-page="gpa" type="button">
+          <span class="nav-icon">🎓</span>
+          <span class="nav-label">绩点与综测智算</span>
+        </button>
+        <button class="nav-item" data-page="homework" type="button">
+          <span class="nav-icon">📝</span>
+          <span class="nav-label">作业收缴与查漏</span>
+        </button>
+        <button class="nav-item" data-page="quant" type="button">
+          <span class="nav-icon">🏅</span>
+          <span class="nav-label">量化条照片墙</span>
+        </button>
+
+        <div class="nav-group-label">秘密基地</div>
+        <button class="nav-item" data-page="secret" type="button">
+          <span class="nav-icon">♨️</span>
+          <span class="nav-label">噜噜秘密基地</span>
+        </button>
+        <button class="nav-item" data-page="report" type="button">
+          <span class="nav-icon">🏆</span>
+          <span class="nav-label">学期成长战报</span>
+        </button>
+      </nav>
+
+      <!-- 真实 3D 水豚噜噜互动小宠挂件 -->
+      <section class="lulu-pet-card" id="luluPetCard" title="点我戳一戳噜噜，切换不同 3D 表情~">
+        <div class="pet-photo-wrap">
+          <img id="petLuluImg" class="pet-photo" src="{{ url_for('static', filename='img/lulu/lulu3d_13_xiaonie03.gif') }}" alt="3D水豚噜噜" />
+          <span class="pet-live-dot"></span>
+        </div>
+        <div class="pet-title-row">
+          <strong>噜噜陪伴中</strong>
+          <span class="pet-poke-tag" id="petPokeCount">戳一戳 ✨</span>
+        </div>
+        <p class="pet-bubble" id="petBubbleText">头顶小橘子待命！今天也要自律又开心呀 🍊</p>
+      </section>
+
+      <!-- 四套水豚主题皮肤切换 -->
+      <div class="sidebar-footer">
+        <div class="theme-label">主题皮肤</div>
+        <div class="theme-grid" role="group" aria-label="主题皮肤切换">
+          <button class="theme-btn active" data-theme-pick="onsen" type="button">♨️ 温泉</button>
+          <button class="theme-btn" data-theme-pick="milk" type="button">🍊 奶咖</button>
+          <button class="theme-btn" data-theme-pick="sakura" type="button">🌸 樱粉</button>
+          <button class="theme-btn" data-theme-pick="night" type="button">🌙 汤池</button>
+        </div>
+
+        <div class="privacy-row">
+          <span id="dataModeLabel" class="mode-badge">🔒 个人真实模式</span>
+          <button id="toggleDataModeBtn" class="btn-link" type="button">切脱敏演示</button>
+        </div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:8px;">
+          <button id="openBackupModalBtn" class="btn btn-soft btn-sm" type="button" style="padding:7px 6px;">💾 备份/恢复</button>
+          <button id="safeExitAppBtn" class="btn btn-danger-soft btn-sm" type="button" style="padding:7px 6px;" title="安全关闭后台服务并释放内存">⏻ 退出程序</button>
+        </div>
+      </div>
+    </aside>
+
+    <!-- ==================== 右侧宽屏主内容区 ==================== -->
+    <main class="main-stage">
+      <!-- ========================================================
+           页面 1：水豚总览仪表盘
+           ======================================================== -->
+      <section id="page-overview" class="page active">
+        <div class="hero-banner">
+          <div class="hero-left">
+            <div class="hero-badges">
+              <span class="pill pill-accent" id="ovWeekBadge">第 14 周 · 双周</span>
+              <span class="pill pill-soft" id="ovSeasonBadge">❄️ 冬季作息</span>
+              <span class="pill pill-soft" id="ovDateBadge">2026-12-07 周一</span>
+            </div>
+            <h1 class="hero-title" id="ovGreeting">欢迎回到水豚小窝，小宇 ✨</h1>
+            <p class="hero-quote" id="ovQuote">泡完暖暖的温泉，头顶小橘子也要元气满满地学习呀 🦫🍊</p>
+            <div class="hero-actions">
+              <button class="btn btn-primary" data-jump="expenses" data-open-ocr="1" type="button">📸 截图自动记账</button>
+              <button class="btn btn-soft" data-jump="checkins" type="button">⏱️ 开启专注番茄钟</button>
+              <button class="btn btn-ghost" data-jump="schedule" type="button">📅 查看完整周课表</button>
+            </div>
+          </div>
+          <div class="hero-mascot">
+            <img id="heroLuluImg" src="{{ url_for('static', filename='img/lulu/lulu3d_07_balloon.jpg') }}" alt="噜噜" />
+          </div>
+        </div>
+
+        <!-- 四张核心指标卡片 -->
+        <div class="kpi-grid">
+          <article class="card kpi-card">
+            <div class="kpi-top">
+              <span class="kpi-title">今日课程提醒</span>
+              <span class="kpi-chip" id="ovCourseCount">今日 0 节</span>
+            </div>
+            <div class="kpi-main-text" id="ovCountdownText">正在计算课程倒计时...</div>
+            <div class="kpi-foot" id="ovNextRoomText">点击课表查看全周单双周教室安排</div>
+          </article>
+
+          <article class="card kpi-card">
+            <div class="kpi-top">
+              <span class="kpi-title">本月消费与预算</span>
+              <button class="btn-mini" id="ovEditBudgetBtn" type="button">调预算</button>
+            </div>
+            <div class="kpi-number" id="ovSpendAmount">¥0.00</div>
+            <div class="progress-track">
+              <div class="progress-fill" id="ovBudgetBar" style="width: 0%"></div>
+            </div>
+            <div class="kpi-foot" id="ovBudgetFoot">预算 ¥1500.00 · 剩余 ¥1500.00</div>
+          </article>
+
+          <article class="card kpi-card">
+            <div class="kpi-top">
+              <span class="kpi-title">每日学习打卡</span>
+              <span class="kpi-chip chip-blue" id="ovStudyStreak">连续 0 天</span>
+            </div>
+            <div class="kpi-number" id="ovStudyToday">0 分钟</div>
+            <div class="kpi-foot">
+              <span id="ovStudyTotal">累计 0 小时</span>
+              <button class="btn-mini" data-jump="checkins" type="button">去打卡</button>
+            </div>
+          </article>
+
+          <article class="card kpi-card">
+            <div class="kpi-top">
+              <span class="kpi-title">校园跑步打卡</span>
+              <span class="kpi-chip chip-green" id="ovRunPace">均配 --</span>
+            </div>
+            <div class="kpi-number" id="ovRunTotalKm">0.0 km</div>
+            <div class="progress-track">
+              <div class="progress-fill fill-teal" id="ovRunGoalBar" style="width: 0%"></div>
+            </div>
+            <div class="kpi-foot">
+              <span id="ovRunGoalFoot">学期目标 100 km</span>
+              <button class="btn-mini" id="ovQuickRunBtn" type="button">记一跑</button>
+            </div>
+          </article>
+        </div>
+
+        <!-- 中区：学委作业 & 文体部量化条 双快捷概览卡 -->
+        <div class="two-col-grid">
+          <article class="card mini-status-card">
+            <div class="mini-status-top">
+              <div>
+                <div class="mini-status-label">📝 学委作业收缴速览</div>
+                <div class="mini-status-title" id="ovHwTitle">暂无作业任务</div>
+              </div>
+              <button class="btn btn-soft btn-sm" data-jump="homework" type="button">去查漏</button>
+            </div>
+            <div class="progress-track" style="margin:8px 0 6px;">
+              <div class="progress-fill" id="ovHwBar" style="width:0%;"></div>
+            </div>
+            <div class="muted-text" id="ovHwMeta" style="font-size:12.5px;">点击右侧新建任务，拖入散文件或整班 ZIP 即可自动匹配 76 人</div>
+          </article>
+
+          <article class="card mini-status-card">
+            <div class="mini-status-top">
+              <div>
+                <div class="mini-status-label">🏅 文体部量化照片墙</div>
+                <div class="mini-status-title" id="ovQuantTitle">0 场活动 · 0 张原图</div>
+              </div>
+              <button class="btn btn-soft btn-sm" data-jump="quant" type="button">进照片墙</button>
+            </div>
+            <div class="muted-text" id="ovQuantMeta" style="font-size:12.5px;margin-top:8px;">默认原图归档目录：D:\量化（按「月日+活动名」自动建文件夹）</div>
+          </article>
+        </div>
+
+        <!-- 下半区：左今日课表时间轴 + 右学委同学秒查窗 -->
+        <div class="two-col-grid">
+          <section class="card">
+            <div class="section-head">
+              <h2>📌 今日课程时间轴</h2>
+              <button class="btn-link" data-jump="schedule" type="button">进入 1-18 周课表</button>
+            </div>
+            <div id="ovTodayTimeline" class="timeline-list">
+              <div class="empty-hint">加载中...</div>
+            </div>
+          </section>
+
+          <section class="card">
+            <div class="section-head">
+              <h2>🔎 学委速查 · 班级点名册</h2>
+              <span class="pill pill-soft" id="ovRosterStats">共 76 人</span>
+            </div>
+            <div class="quick-search-bar">
+              <input id="ovStudentSearch" type="text" placeholder="输入姓名、学号或手机号秒查（学号升序）..." />
+              <button class="btn btn-soft btn-sm" data-jump="roster" type="button">完整点名册</button>
+            </div>
+            <div id="ovQuickStudentList" class="quick-student-list">
+              <div class="empty-hint">输入关键字即可秒查同学信息并一键复制学号/电话</div>
+            </div>
+          </section>
+        </div>
+      </section>
+
+      <!-- ========================================================
+           页面 2：消费账单 & 离线 OCR 识别
+           ======================================================== -->
+      <section id="page-expenses" class="page">
+        <div class="page-header">
+          <div>
+            <h1>💳 日常消费账单 &amp; 离线 OCR 识图</h1>
+            <p class="page-desc">拖入微信或支付宝账单截图，纯离线自动提取金额、商户与时间，自动跳过零钱通/已退款项并纠正食堂分类</p>
+          </div>
+          <div class="header-tools">
+            <select id="expMonthSelect" class="input-select" aria-label="选择月份"></select>
+            <button id="openAddExpenseBtn" class="btn btn-primary" type="button">＋ 手动记一笔</button>
+            <button id="exportExpXlsxBtn" class="btn btn-soft" type="button">📊 导出 Excel 报表</button>
+          </div>
+        </div>
+
+        <!-- 顶部 4 张消费数据卡 -->
+        <div class="kpi-grid">
+          <article class="card kpi-card">
+            <div class="kpi-top"><span class="kpi-title">本月总支出</span><span class="kpi-chip" id="expCountChip">0 笔</span></div>
+            <div class="kpi-number text-danger" id="expTotalSpend">¥0.00</div>
+            <div class="kpi-foot" id="expAvgFoot">笔均 ¥0.00 · 单笔最高 ¥0.00</div>
+          </article>
+          <article class="card kpi-card">
+            <div class="kpi-top"><span class="kpi-title">本月总收入</span><span class="kpi-chip chip-green">入账</span></div>
+            <div class="kpi-number text-success" id="expTotalIncome">¥0.00</div>
+            <div class="kpi-foot" id="expNetFoot">本月净结余 ¥0.00</div>
+          </article>
+          <article class="card kpi-card">
+            <div class="kpi-top">
+              <span class="kpi-title">月度预算预警</span>
+              <button class="btn-mini" id="expEditBudgetBtn" type="button">设置预算</button>
+            </div>
+            <div class="kpi-number" id="expBudgetPct">0%</div>
+            <div class="progress-track">
+              <div class="progress-fill" id="expBudgetBar" style="width: 0%"></div>
+            </div>
+            <div class="kpi-foot" id="expBudgetText">剩余 ¥1500.00</div>
+          </article>
+          <article class="card kpi-card ocr-mini-card" id="ocrDropZone">
+            <input id="ocrFileInput" type="file" accept="image/*" multiple hidden />
+            <div class="ocr-drop-inner">
+              <img class="ocr-lulu-thumb" src="{{ url_for('static', filename='img/lulu/lulu3d_09_phone.jpg') }}" alt="OCR识图" />
+              <div>
+                <div class="ocr-title">📸 拖入或点击上传账单截图</div>
+                <div class="ocr-sub">支持微信 / 支付宝多张同时识别（离线）</div>
+              </div>
+            </div>
+          </article>
+        </div>
+
+        <!-- 双图可视化区（pandas + matplotlib 实时生成） -->
+        <div class="two-col-grid chart-grid">
+          <section class="card chart-card">
+            <div class="section-head">
+              <h2>📈 每日消费支出趋势</h2>
+              <span class="pill pill-soft">pandas + matplotlib</span>
+            </div>
+            <div class="chart-wrap">
+              <img id="expTrendChartImg" alt="每日消费支出趋势图" />
+            </div>
+          </section>
+          <section class="card chart-card">
+            <div class="section-head">
+              <h2>🍩 消费分类占比分析</h2>
+              <span class="pill pill-soft">自动纠偏分类</span>
+            </div>
+            <div class="chart-wrap">
+              <img id="expCategoryChartImg" alt="消费分类占比图" />
+            </div>
+          </section>
+        </div>
+
+        <!-- 明细筛选与账单表 -->
+        <section class="card">
+          <div class="toolbar-row">
+            <div class="filter-group">
+              <select id="expCatFilter" class="input-select" aria-label="按分类筛选">
+                <option value="全部">全部分类</option>
+              </select>
+              <select id="expTypeFilter" class="input-select" aria-label="按收支筛选">
+                <option value="全部">全部收支</option>
+                <option value="支出">仅看支出</option>
+                <option value="收入">仅看收入</option>
+              </select>
+              <input id="expKeywordInput" class="input-text" type="text" placeholder="搜索商户名或备注..." />
+            </div>
+            <div class="muted-text" id="expTableCount">共 0 条记录</div>
+          </div>
+
+          <div class="table-wrap">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>日期时间</th>
+                  <th>商户 / 消费项目</th>
+                  <th>分类</th>
+                  <th>平台</th>
+                  <th>金额</th>
+                  <th>备注</th>
+                  <th style="width:120px;">操作</th>
+                </tr>
+              </thead>
+              <tbody id="expTableBody"></tbody>
+            </table>
+          </div>
+        </section>
+      </section>
+
+      <!-- ========================================================
+           页面 3：学习打卡 & 跑步打卡
+           ======================================================== -->
+      <section id="page-checkins" class="page">
+        <div class="page-header">
+          <div>
+            <h1>🏃‍♂️ 每日学习打卡 &amp; 校园跑步记录</h1>
+            <p class="page-desc">用 3D 噜噜专注番茄钟沉淀学习时长，用自动配速与学期里程目标激励每一次奔跑</p>
+          </div>
+          <div class="segment-tabs" role="tablist">
+            <button class="seg-btn active" data-checkin-tab="study" type="button">📚 学习打卡 &amp; 番茄钟</button>
+            <button class="seg-btn" data-checkin-tab="run" type="button">🏃‍♂️ 跑步打卡 &amp; 配速</button>
+          </div>
+        </div>
+
+        <!-- 子面板 A：学习打卡 + 番茄钟 -->
+        <div id="checkinTab-study" class="checkin-panel active">
+          <div class="two-col-grid">
+            <!-- 左侧：3D 噜噜番茄钟 + 手动打卡表单 -->
+            <div class="stack-col">
+              <section class="card pomodoro-card">
+                <div class="section-head">
+                  <h2>🍅 噜噜专注番茄钟</h2>
+                  <span class="pill pill-accent" id="pomoStatusPill">待开始</span>
+                </div>
+                <div class="pomo-body">
+                  <div class="pomo-avatar-box">
+                    <img id="pomoLuluImg" src="{{ url_for('static', filename='img/lulu/lulu3d_11_sohu01.webp') }}" alt="专注噜噜" />
+                  </div>
+                  <div class="pomo-controls">
+                    <div class="pomo-clock" id="pomoDisplay">25:00</div>
+                    <div class="pomo-presets">
+                      <button class="btn-mini active" data-pomo-min="25" type="button">25分钟</button>
+                      <button class="btn-mini" data-pomo-min="45" type="button">45分钟</button>
+                      <button class="btn-mini" data-pomo-min="60" type="button">60分钟</button>
+                    </div>
+                    <input id="pomoSubjectInput" class="input-text" type="text" value="Python程序设计" placeholder="本次专注科目" />
+                    <div class="pomo-btns">
+                      <button id="pomoStartBtn" class="btn btn-primary btn-sm" type="button">开始专注</button>
+                      <button id="pomoResetBtn" class="btn btn-ghost btn-sm" type="button">重置</button>
+                      <button id="pomoFinishLogBtn" class="btn btn-soft btn-sm" type="button">完成并打卡</button>
+                    </div>
+                  </div>
+                </div>
+              </section>
+
+              <section class="card">
+                <div class="section-head">
+                  <h2>✍️ 手动记录今日学习</h2>
+                </div>
+                <form id="studyForm" class="form-grid">
+                  <label>日期 <input type="date" id="studyDate" required /></label>
+                  <label>学习科目 <input type="text" id="studySubject" placeholder="如：数据结构 / Python" required /></label>
+                  <label>专注时长（分钟） <input type="number" id="studyDuration" min="1" max="600" value="45" required /></label>
+                  <label>今日状态
+                    <select id="studyMood">
+                      <option value="元气满满">🍊 元气满满</option>
+                      <option value="专注高效">🔥 专注高效</option>
+                      <option value="稳步推进">✨ 稳步推进</option>
+                      <option value="灵感爆发">💡 灵感爆发</option>
+                    </select>
+                  </label>
+                  <label class="full-span">学习内容 / 笔记摘要
+                    <input type="text" id="studyContent" placeholder="记下今天搞定了哪一章或哪道题..." />
+                  </label>
+                  <div class="full-span">
+                    <button class="btn btn-primary" type="submit">保存学习打卡</button>
+                  </div>
+                </form>
+              </section>
+            </div>
+
+            <!-- 右侧：统计指标 + matplotlib 学习图表 + 历史记录 -->
+            <div class="stack-col">
+              <div class="mini-kpi-row">
+                <div class="card mini-kpi">
+                  <span class="kpi-title">连续学习打卡</span>
+                  <strong id="stStreakVal">0 天</strong>
+                </div>
+                <div class="card mini-kpi">
+                  <span class="kpi-title">今日已专注</span>
+                  <strong id="stTodayVal">0 分钟</strong>
+                </div>
+                <div class="card mini-kpi">
+                  <span class="kpi-title">累计学习时长</span>
+                  <strong id="stTotalVal">0 小时</strong>
+                </div>
+              </div>
+
+              <section class="card chart-card">
+                <div class="section-head">
+                  <h2>📊 每日学习时长柱状图</h2>
+                  <span class="pill pill-soft">matplotlib</span>
+                </div>
+                <div class="chart-wrap">
+                  <img id="studyChartImg" alt="学习时长趋势图" />
+                </div>
+              </section>
+
+              <section class="card">
+                <div class="section-head"><h2>📝 最近学习打卡记录</h2></div>
+                <div id="studyList" class="checkin-list"></div>
+              </section>
+            </div>
+          </div>
+        </div>
+
+        <!-- 子面板 B：跑步打卡 + 自动配速 + 学期里程目标 -->
+        <div id="checkinTab-run" class="checkin-panel">
+          <section class="card goal-banner">
+            <div class="goal-left">
+              <img class="goal-lulu" src="{{ url_for('static', filename='img/lulu/lulu3d_08_capbag.jpg') }}" alt="跑步加油噜噜" />
+              <div style="flex:1;">
+                <div class="goal-head">
+                  <strong id="runGoalTitle">本学期跑步里程目标：0.0 / 100.0 km</strong>
+                  <button id="editRunGoalBtn" class="btn-mini" type="button">修改目标</button>
+                </div>
+                <div class="progress-track progress-lg">
+                  <div class="progress-fill fill-teal" id="runGoalBar" style="width: 0%"></div>
+                </div>
+                <div class="goal-meta" id="runGoalMeta">平均配速 -- · 连续打卡 0 天 · 累计 0 次跑步</div>
+              </div>
+            </div>
+          </section>
+
+          <div class="two-col-grid">
+            <section class="card">
+              <div class="section-head">
+                <h2>🏅 记录一次跑步</h2>
+                <span class="pill pill-accent" id="runPacePreview">预计配速：--'--"/km</span>
+              </div>
+              <form id="runForm" class="form-grid">
+                <label>跑步日期 <input type="date" id="runDate" required /></label>
+                <label>跑步地点 <input type="text" id="runLocation" value="校园田径场" /></label>
+                <label>跑步距离（公里） <input type="number" id="runDistance" step="0.01" min="0.1" max="100" placeholder="如 3.5" required /></label>
+                <label>跑步时长（分钟） <input type="number" id="runDuration" step="0.1" min="1" max="300" placeholder="如 19.5" required /></label>
+                <label class="full-span">跑步心得 / 备注 <input type="text" id="runNote" placeholder="如：配速稳住了，晚风超舒服~" /></label>
+                <div class="full-span">
+                  <button class="btn btn-primary" type="submit">保存跑步打卡</button>
+                </div>
+              </form>
+            </section>
+
+            <section class="card chart-card">
+              <div class="section-head">
+                <h2>📈 跑步距离与配速双趋势图</h2>
+                <span class="pill pill-soft">math + matplotlib</span>
+              </div>
+              <div class="chart-wrap">
+                <img id="runChartImg" alt="跑步距离与配速趋势图" />
+              </div>
+            </section>
+          </div>
+
+          <section class="card">
+            <div class="section-head"><h2>🏃‍♂️ 历史跑步记录</h2></div>
+            <div class="table-wrap">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>日期</th>
+                    <th>距离</th>
+                    <th>时长</th>
+                    <th>配速</th>
+                    <th>地点</th>
+                    <th>备注</th>
+                    <th style="width:80px;">操作</th>
+                  </tr>
+                </thead>
+                <tbody id="runTableBody"></tbody>
+              </table>
+            </div>
+          </section>
+        </div>
+      </section>
+
+      <!-- ========================================================
+           页面 4：多学期课表（自由新建切换 + 课表截图离线 OCR + 夏/冬作息）
+           ======================================================== -->
+      <section id="page-schedule" class="page">
+        <div class="page-header">
+          <div>
+            <h1 id="schPageTitle">📅 2026-2027学年第一学期课表</h1>
+            <p class="page-desc">支持大学四年多学期自由切换、课表截图离线 OCR 识图导入与美化 Excel 导入导出；国庆/五一自动切换夏冬作息</p>
+          </div>
+          <div class="header-tools">
+            <select id="semesterSelect" class="input-select" aria-label="切换学期"></select>
+            <button id="openNewSemesterBtn" class="btn btn-soft btn-sm" type="button">＋ 新建学期</button>
+            <input id="schOcrFileInput" type="file" accept="image/*" hidden />
+            <button id="schOcrUploadBtn" class="btn btn-primary btn-sm" type="button">📸 截图识课表</button>
+            <input id="schExcelImportInput" type="file" accept=".xlsx,.xlsm" hidden />
+            <button id="schImportExcelBtn" class="btn btn-ghost btn-sm" type="button">导入 Excel</button>
+            <button id="schExportExcelBtn" class="btn btn-ghost btn-sm" type="button">📊 导出 Excel</button>
+            <button id="schUndoImportBtn" class="btn btn-soft btn-sm" type="button" style="display:none;">↩️ 撤销上次导入</button>
+            <button id="schClearSemBtn" class="btn btn-danger-soft btn-sm" type="button">🗑️ 删除本学期</button>
+          </div>
+        </div>
+
+        <div class="schedule-meta-bar card">
+          <div class="meta-left">
+            <button id="prevWeekBtn" class="btn-mini" type="button">‹ 上周</button>
+            <select id="weekSelect" class="input-select" aria-label="选择教学周"></select>
+            <button id="nextWeekBtn" class="btn-mini" type="button">下周 ›</button>
+            <button id="backCurrentWeekBtn" class="btn-mini" type="button">回本周</button>
+            <span class="pill pill-accent" id="schWeekBadge">第 14 周 · 双周</span>
+            <span class="pill pill-soft" id="schSeasonBadge">❄️ 冬季作息</span>
+          </div>
+          <div class="season-toggle" role="group" aria-label="作息时间视图切换">
+            <button class="btn-mini active" data-season-mode="auto" type="button">自动作息</button>
+            <button class="btn-mini" data-season-mode="summer" type="button">☀️ 夏令时</button>
+            <button class="btn-mini" data-season-mode="winter" type="button">❄️ 冬令时</button>
+            <button id="openAddCourseBtn" class="btn btn-primary btn-sm" type="button">＋ 添加课程</button>
+          </div>
+        </div>
+        <div class="muted-text" id="schTimeRuleText" style="margin-top:-10px;padding-left:4px;"></div>
+
+        <!-- 课表截图快捷拖拽 / Ctrl+V 粘贴识图条（兼容任意来源图片与 Excel） -->
+        <div id="schOcrDropZone" class="sch-drop-strip" title="直接拖入电脑、微信、QQ 等任意来源的课表图片或 Excel，或点击选择 / 按 Ctrl+V 粘贴">
+          <img class="sch-drop-lulu" src="{{ url_for('static', filename='img/lulu/lulu3d_09_phone.jpg') }}" alt="拖拽识课表" />
+          <span>📸 不管课表截图在<strong>桌面、文件夹、微信还是 QQ</strong>，直接拖到这里（或点击选图 / 按 <code>Ctrl + V</code> 粘贴），纯离线自动识别课程与教室～</span>
+        </div>
+
+        <section class="card timetable-card">
+          <div class="timetable-scroll">
+            <table class="timetable" id="timetableGrid"></table>
+          </div>
+        </section>
+      </section>
+
+      <!-- ========================================================
+           页面 5：学习委员 · 班级点名册（学号升序、不含宿舍号）
+           ======================================================== -->
+      <section id="page-roster" class="page">
+        <div class="page-header">
+          <div>
+            <h1>📋 班级点名册</h1>
+            <p class="page-desc">严格按照学号从小到大自动排序，不含宿舍号，支持秒查、一键复制与脱敏演示模式</p>
+          </div>
+          <div class="header-tools">
+            <input id="rosterFileInput" type="file" accept=".csv,.xlsx,.xlsm" hidden />
+            <button id="openRandomPickerBtn" class="btn btn-soft" type="button">🎲 随机点名</button>
+            <button id="importRosterBtn" class="btn btn-ghost" type="button">📥 导入 CSV/Excel</button>
+            <button id="openAddStudentBtn" class="btn btn-primary" type="button">＋ 新增同学</button>
+            <button id="exportRosterBtn" class="btn btn-ghost" type="button">📊 导出 Excel</button>
+          </div>
+        </div>
+
+        <section class="card">
+          <div class="toolbar-row">
+            <div class="filter-group">
+              <input id="rosterSearchInput" class="input-text input-wide" type="text" placeholder="输入姓名、学号或手机号即时筛选..." />
+              <div class="gender-pills" role="group" aria-label="按性别筛选">
+                <button class="pill-filter active" data-gender="全部" type="button">全部 <span id="cntAll">76</span></button>
+                <button class="pill-filter" data-gender="男" type="button">男生 <span id="cntMale">47</span></button>
+                <button class="pill-filter" data-gender="女" type="button">女生 <span id="cntFemale">29</span></button>
+              </div>
+            </div>
+            <span class="pill pill-soft">排序：学号从小到大 ↑</span>
+          </div>
+
+          <div class="table-wrap">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th style="width:70px;">顺位</th>
+                  <th>学号 ↑</th>
+                  <th>姓名</th>
+                  <th>性别</th>
+                  <th>联系方式</th>
+                  <th style="width:230px;">快捷操作</th>
+                </tr>
+              </thead>
+              <tbody id="rosterTableBody"></tbody>
+            </table>
+          </div>
+        </section>
+      </section>
+      <!-- ========================================================
+           页面 5.5：洛阳师范学院学分绩点与综测智算中心（极简三步向导）
+           ======================================================== -->
+      <section id="page-gpa" class="page">
+        <div class="page-header">
+          <div>
+            <h1>🎓 洛师学分绩点与综测智算</h1>
+            <p class="page-desc">严格对齐洛阳师范学院官方 5.0 绩点、量化折算与学年补考标准，三步出结果</p>
+          </div>
+          <div class="header-tools">
+            <button id="openGpaGuideBtn" class="btn btn-ghost btn-sm" type="button">📖 格式说明</button>
+            <div class="segment-tabs" role="tablist">
+              <button class="seg-btn active" data-gpa-tab="single" type="button">🏫 单学期综测</button>
+              <button class="seg-btn" data-gpa-tab="annual" type="button">🏆 学年综测</button>
+              <button class="seg-btn" data-gpa-tab="sim" type="button">🧮 个人 GPA</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- ==================== Tab 1：单学期综测（极简三步向导） ==================== -->
+        <div id="gpaTab-single" class="checkin-panel active">
+          <!-- 三步进度条 -->
+          <div class="wizard-steps card" id="singleStepsBar">
+            <div class="w-step active" data-s-step="1"><span class="w-num">1</span><span>上传成绩与量化</span></div>
+            <div class="w-line"></div>
+            <div class="w-step" data-s-step="2"><span class="w-num">2</span><span>勾选培养方案课程</span></div>
+            <div class="w-line"></div>
+            <div class="w-step" data-s-step="3"><span class="w-num">3</span><span>查看结果与导出</span></div>
+          </div>
+
+          <!-- 单学期 Step 1：成绩与量化分区上传 -->
+          <section class="card wizard-pane active" id="singlePane-1">
+            <div class="section-head">
+              <div>
+                <h2>① 上传教务成绩表与量化表</h2>
+                <p class="muted-text">成绩单直接用教务系统导出的原表即可；若原表未内嵌「量化」Sheet，可在右侧单独上传量化表</p>
+              </div>
+              <div class="header-tools">
+                <button id="singleResetAllBtn" class="btn btn-ghost btn-sm" type="button" style="display:none;">🧹 清空重选</button>
+                <button id="singleParseNextBtn" class="btn btn-primary" type="button">下一步：识别课程表头 →</button>
+              </div>
+            </div>
+
+            <div class="two-col-grid">
+              <!-- 左槽：教务成绩表（必填） -->
+              <div class="upload-slot-card" id="singleGradeDrop">
+                <input id="singleGradeInput" type="file" accept=".xlsx,.xlsm,.csv,image/*" hidden />
+                <div class="slot-icon">📄</div>
+                <div class="slot-title">教务成绩表 <span class="pill pill-accent">必填</span></div>
+                <div class="slot-desc" id="singleGradeLabel">点击选择或拖入教务系统导出的 .xlsx / .csv / 成绩截图</div>
+                <div class="slot-hint">支持双行表头教务原表、普通宽表、明细长表及成绩截图</div>
+                <div class="slot-actions" onclick="event.stopPropagation()">
+                  <button id="replaceSingleGradeBtn" class="btn btn-soft btn-sm" type="button" style="display:none;">🔄 更换文件</button>
+                  <button id="clearSingleGradeBtn" class="btn btn-danger-soft btn-sm" type="button" style="display:none;">✕ 清除已选</button>
+                </div>
+              </div>
+
+              <!-- 右槽：纯量化表（选填） -->
+              <div class="upload-slot-card" id="singleQuantDrop">
+                <input id="singleQuantInput" type="file" accept=".xlsx,.xlsm,.csv" hidden />
+                <div class="slot-icon">🏅</div>
+                <div class="slot-title">量化成绩表 <span class="pill pill-soft">选填</span></div>
+                <div class="slot-desc" id="singleQuantLabel">点击选择或拖入纯量化表（若成绩表内已自带「量化」Sheet 可留空）</div>
+                <div class="slot-actions" onclick="event.stopPropagation()">
+                  <button id="downloadQuantTemplateBtn" class="btn btn-soft btn-sm" type="button">📥 下载纯量化标准模板</button>
+                  <button id="clearSingleQuantBtn" class="btn btn-danger-soft btn-sm" type="button" style="display:none;">✕ 清除已选</button>
+                </div>
+              </div>
+            </div>
+          </section>
+
+          <!-- 单学期 Step 2：请勾选培养方案中的课程 -->
+          <section class="card wizard-pane" id="singlePane-2">
+            <div class="section-head">
+              <div>
+                <h2>② 请勾选培养方案中计入综测的课程</h2>
+                <p class="muted-text" id="singleStep2Sub">仅计算下方勾选课程（未勾选的课程完全忽略），默认已自动预勾必修与限选</p>
+              </div>
+              <div class="header-tools">
+                <span class="pill pill-accent" id="singleSelectedSummary">已选 0 门 · 共 0.0 学分</span>
+                <button id="singleBack1Btn" class="btn btn-ghost btn-sm" type="button">← 返回重传</button>
+                <button id="singleCalcBtn" class="btn btn-primary" type="button">🚀 开始计算单学期综测</button>
+              </div>
+            </div>
+
+            <div class="toolbar-row" style="margin-bottom:12px;">
+              <div class="filter-group">
+                <button id="singleCheckAllBtn" class="btn btn-soft btn-sm" type="button">全选</button>
+                <button id="singleUncheckAllBtn" class="btn btn-ghost btn-sm" type="button">全不选</button>
+                <button id="singleCheckReqBtn" class="btn btn-ghost btn-sm" type="button">仅选必修 + 限选</button>
+                <button id="singleApplySavedBtn" class="btn btn-soft btn-sm" type="button" style="display:none;">✨ 复用上次勾课方案</button>
+              </div>
+              <div class="filter-group">
+                <span class="pill pill-soft" id="singleFormatBadge">已识别</span>
+                <label class="inline-check" id="singleUseQuantWrap" style="display:none;">
+                  <input type="checkbox" id="singleUseQuantChk" checked /> 纳入综合量化（+3.0 学分）
+                </label>
+              </div>
+            </div>
+
+            <div id="singleCourseGrid" class="gpa-course-grid"></div>
+          </section>
+
+          <!-- 单学期 Step 3：结果、图表与导出 -->
+          <div class="wizard-pane" id="singlePane-3">
+            <section class="card">
+              <div class="section-head" style="margin-bottom:0;">
+                <div>
+                  <h2>③ 单学期综测计算结果</h2>
+                  <p class="muted-text" id="singleResultTip"></p>
+                </div>
+                <div class="header-tools">
+                  <button id="singleStartNewBtn" class="btn btn-ghost btn-sm" type="button">🔄 计算下一学期（重传）</button>
+                  <button id="singleBack2Btn" class="btn btn-ghost btn-sm" type="button">← 重新勾选课程</button>
+                  <button id="singleExportXlsxBtn" class="btn btn-soft btn-sm" type="button">📊 导出美化 Excel（供学年汇总）</button>
+                  <button id="singleExportDocxBtn" class="btn btn-primary btn-sm" type="button">📝 导出 Word 备查表</button>
+                </div>
+              </div>
+            </section>
+
+            <div class="kpi-grid">
+              <article class="card kpi-card">
+                <div class="kpi-top"><span class="kpi-title">参评人数</span><span class="kpi-chip" id="sKpiCourseChip">0 门</span></div>
+                <div class="kpi-number" id="sKpiStuCnt">0 人</div>
+                <div class="kpi-foot" id="sKpiFailFoot">全科及格 0 人</div>
+              </article>
+              <article class="card kpi-card">
+                <div class="kpi-top"><span class="kpi-title">班级平均综测 GPA</span><span class="kpi-chip chip-blue">5.0 制</span></div>
+                <div class="kpi-number" id="sKpiAvg">0.000</div>
+                <div class="kpi-foot" id="sKpiRange">最高 0.000 · 最低 0.000</div>
+              </article>
+              <article class="card kpi-card">
+                <div class="kpi-top"><span class="kpi-title">班级榜首</span><span class="kpi-chip chip-green">Top 1 🏆</span></div>
+                <div class="kpi-main-text" id="sKpiTop1">-</div>
+                <div class="kpi-foot" id="sKpiTop1Sub">-</div>
+              </article>
+              <article class="card kpi-card">
+                <div class="kpi-top"><span class="kpi-title">快速定位同学</span><span class="kpi-chip">秒筛</span></div>
+                <input id="singleSearchInput" class="input-text" type="text" placeholder="输入姓名或学号筛选..." />
+                <div class="kpi-foot">导出美化 Excel 后可直接拖入「🏆 学年综测」</div>
+              </article>
+            </div>
+
+            <div class="two-col-grid">
+              <section class="card chart-card">
+                <div class="section-head"><h2>📊 班级综合绩点分布</h2><span class="pill pill-soft">matplotlib</span></div>
+                <div class="chart-wrap"><img id="singleDistChart" alt="单学期绩点分布" /></div>
+              </section>
+              <section class="card chart-card">
+                <div class="section-head"><h2>📈 各参评科目平均分</h2><span class="pill pill-soft">matplotlib</span></div>
+                <div class="chart-wrap"><img id="singleAvgChart" alt="单学期各科平均分" /></div>
+              </section>
+            </div>
+
+            <section class="card">
+              <div class="section-head">
+                <h2>🏆 单学期综测排名备查表</h2>
+                <span class="muted-text" id="singleTableFoot">按综合排名升序排列（学习与综测精确到 3 位小数）</span>
+              </div>
+              <div class="table-wrap">
+                <table class="data-table">
+                  <thead>
+                    <tr>
+                      <th>综测排名</th>
+                      <th>学号</th>
+                      <th>姓名</th>
+                      <th>学习成绩</th>
+                      <th>学习名次 / 占比</th>
+                      <th>量化成绩</th>
+                      <th>量化名次</th>
+                      <th>综测成绩</th>
+                      <th>综测占比</th>
+                      <th>挂科提醒</th>
+                    </tr>
+                  </thead>
+                  <tbody id="singleRankBody"></tbody>
+                </table>
+              </div>
+            </section>
+          </div>
+        </div>
+
+        <!-- ==================== Tab 2：学年综测（严格三步向导） ==================== -->
+        <div id="gpaTab-annual" class="checkin-panel">
+          <!-- 三步进度条 -->
+          <div class="wizard-steps card" id="annualStepsBar">
+            <div class="w-step active" data-a-step="1"><span class="w-num">1</span><span>上传两学期美化表</span></div>
+            <div class="w-line"></div>
+            <div class="w-step" data-a-step="2"><span class="w-num">2</span><span>挂科与补考确认</span></div>
+            <div class="w-line"></div>
+            <div class="w-step" data-a-step="3"><span class="w-num">3</span><span>学年结果与导出</span></div>
+          </div>
+
+          <!-- 学年 Step 1：必须上传两份单学期导出的美化表 -->
+          <section class="card wizard-pane active" id="annualPane-1">
+            <div class="section-head">
+              <div>
+                <h2>① 上传第一学期与第二学期美化综测表</h2>
+                <p class="muted-text">⚠️ 仅接受由「🏫 单学期综测」第 ③ 步导出的美化 <code>.xlsx</code> 表格（防止未经筛选的教务原表直接混算）</p>
+              </div>
+              <div class="header-tools">
+                <button id="annualResetAllBtn" class="btn btn-ghost btn-sm" type="button" style="display:none;">🧹 清空重选</button>
+                <button id="annualParseNextBtn" class="btn btn-primary" type="button">下一步：校验并筛查挂科 →</button>
+              </div>
+            </div>
+
+            <div class="two-col-grid">
+              <div class="upload-slot-card" id="annualDrop1">
+                <input id="annualFile1" type="file" accept=".xlsx,.xlsm" hidden />
+                <div class="slot-icon">📗</div>
+                <div class="slot-title">第一学期（上学期）美化综测表</div>
+                <div class="slot-desc" id="annualFile1Label">点击选择或拖入上学期导出的美化综测表 (.xlsx)</div>
+                <div class="slot-hint">含已筛选的「参评科目」「量化」与系统校验标记</div>
+                <div class="slot-actions" onclick="event.stopPropagation()">
+                  <button id="replaceAnnual1Btn" class="btn btn-soft btn-sm" type="button" style="display:none;">🔄 更换文件</button>
+                  <button id="clearAnnual1Btn" class="btn btn-danger-soft btn-sm" type="button" style="display:none;">✕ 清除已选</button>
+                </div>
+              </div>
+              <div class="upload-slot-card" id="annualDrop2">
+                <input id="annualFile2" type="file" accept=".xlsx,.xlsm" hidden />
+                <div class="slot-icon">📘</div>
+                <div class="slot-title">第二学期（下学期）美化综测表</div>
+                <div class="slot-desc" id="annualFile2Label">点击选择或拖入下学期导出的美化综测表 (.xlsx)</div>
+                <div class="slot-hint">两学期表格均校验通过后，自动汇总全年挂科清单</div>
+                <div class="slot-actions" onclick="event.stopPropagation()">
+                  <button id="replaceAnnual2Btn" class="btn btn-soft btn-sm" type="button" style="display:none;">🔄 更换文件</button>
+                  <button id="clearAnnual2Btn" class="btn btn-danger-soft btn-sm" type="button" style="display:none;">✕ 清除已选</button>
+                </div>
+              </div>
+            </div>
+          </section>
+
+          <!-- 学年 Step 2：两学期挂科摘取与补考通过（记 1 绩点）勾选 -->
+          <section class="card wizard-pane" id="annualPane-2">
+            <div class="section-head">
+              <div>
+                <h2>② 两学期挂科与补考确认 <span class="warn-badge" id="annualFailBadge" style="margin-left:6px;">0 科次</span></h2>
+                <p class="muted-text">勾选「补考通过」后，该生该门课的<strong>学分绩点直接记为 1</strong>（导出 Excel 自动标黄色高亮）；未勾选则保持 0 绩点</p>
+              </div>
+              <div class="header-tools">
+                <button id="annualBack1Btn" class="btn btn-ghost btn-sm" type="button">← 返回重传</button>
+                <button id="annualCalcBtn" class="btn btn-primary" type="button">🚀 合并计算学年综测</button>
+              </div>
+            </div>
+
+            <div class="toolbar-row" id="annualFailToolbar" style="margin-bottom:10px;">
+              <div class="filter-group">
+                <span class="pill pill-soft" id="annualMatchSummary">已匹配 0 名共同同学</span>
+              </div>
+              <div class="filter-group">
+                <button id="annualPassAllBtn" class="btn btn-soft btn-sm" type="button">✅ 全部勾为补考通过</button>
+                <button id="annualClearAllBtn" class="btn btn-ghost btn-sm" type="button">❌ 全部取消</button>
+              </div>
+            </div>
+
+            <div id="annualZeroFailBanner" class="zero-fail-banner" style="display:none;">
+              🎉 太棒啦！两学期所有参评课程均无挂科记录，直接点击右上角「合并计算学年综测」即可出结果～
+            </div>
+
+            <div class="table-wrap" id="annualFailTableWrap" style="max-height:380px;overflow-y:auto;">
+              <table class="data-table compact-table">
+                <thead>
+                  <tr>
+                    <th style="width:90px;">学期</th>
+                    <th>学号</th>
+                    <th>姓名</th>
+                    <th>挂科课程</th>
+                    <th style="width:72px;">学分</th>
+                    <th style="width:82px;">初考分</th>
+                    <th style="width:210px;">补考状态（点击切换）</th>
+                  </tr>
+                </thead>
+                <tbody id="annualFailBody"></tbody>
+              </table>
+            </div>
+          </section>
+
+          <!-- 学年 Step 3：学年结果、图表与导出 -->
+          <div class="wizard-pane" id="annualPane-3">
+            <section class="card">
+              <div class="section-head" style="margin-bottom:0;">
+                <div>
+                  <h2>③ 学年综测计算结果</h2>
+                  <p class="muted-text" id="annualResultTip"></p>
+                </div>
+                <div class="header-tools">
+                  <button id="annualStartNewBtn" class="btn btn-ghost btn-sm" type="button">🔄 重算新学年（重传）</button>
+                  <button id="annualBack2Btn" class="btn btn-ghost btn-sm" type="button">← 调整补考勾选</button>
+                  <button id="annualExportXlsxBtn" class="btn btn-soft btn-sm" type="button">📊 导出学年美化 Excel（补考标黄）</button>
+                  <button id="annualExportDocxBtn" class="btn btn-primary btn-sm" type="button">📝 导出学年 Word 备查表</button>
+                </div>
+              </div>
+            </section>
+
+            <div class="kpi-grid">
+              <article class="card kpi-card">
+                <div class="kpi-top"><span class="kpi-title">学年参评人数</span><span class="kpi-chip" id="aKpiCreditChip">0 学分</span></div>
+                <div class="kpi-number" id="aKpiStuCnt">0 人</div>
+                <div class="kpi-foot" id="aKpiMakeupFoot">补考通过 0 科次</div>
+              </article>
+              <article class="card kpi-card">
+                <div class="kpi-top"><span class="kpi-title">学年平均综测 GPA</span><span class="kpi-chip chip-blue">5.0 制</span></div>
+                <div class="kpi-number" id="aKpiAvg">0.000</div>
+                <div class="kpi-foot" id="aKpiRange">最高 0.000 · 最低 0.000</div>
+              </article>
+              <article class="card kpi-card">
+                <div class="kpi-top"><span class="kpi-title">学年榜首</span><span class="kpi-chip chip-green">Top 1 🏆</span></div>
+                <div class="kpi-main-text" id="aKpiTop1">-</div>
+                <div class="kpi-foot" id="aKpiTop1Sub">-</div>
+              </article>
+              <article class="card kpi-card">
+                <div class="kpi-top"><span class="kpi-title">快速定位同学</span><span class="kpi-chip">秒筛</span></div>
+                <input id="annualSearchInput" class="input-text" type="text" placeholder="输入姓名或学号筛选..." />
+                <div class="kpi-foot">学年 Word 备查表量化 3 列按规范留空</div>
+              </article>
+            </div>
+
+            <div class="two-col-grid">
+              <section class="card chart-card">
+                <div class="section-head"><h2>📊 学年综合绩点分布</h2><span class="pill pill-soft">matplotlib</span></div>
+                <div class="chart-wrap"><img id="annualDistChart" alt="学年绩点分布" /></div>
+              </section>
+              <section class="card chart-card">
+                <div class="section-head"><h2>📈 两学期科目平均分概览</h2><span class="pill pill-soft">matplotlib</span></div>
+                <div class="chart-wrap"><img id="annualAvgChart" alt="学年各科平均分" /></div>
+              </section>
+            </div>
+
+            <section class="card">
+              <div class="section-head">
+                <h2>🏆 学年综测排名备查表</h2>
+                <span class="muted-text">按学年综测排名升序排列（学习与综测精确到 3 位小数）</span>
+              </div>
+              <div class="table-wrap">
+                <table class="data-table">
+                  <thead>
+                    <tr>
+                      <th>学年排名</th>
+                      <th>学号</th>
+                      <th>姓名</th>
+                      <th>学年学习成绩</th>
+                      <th>学习名次 / 占比</th>
+                      <th>学年综测成绩</th>
+                      <th>综测占比</th>
+                      <th>挂科与补考情况</th>
+                    </tr>
+                  </thead>
+                  <tbody id="annualRankBody"></tbody>
+                </table>
+              </div>
+            </section>
+          </div>
+        </div>
+
+        <!-- 子面板 3：个人 GPA 模拟器与目标反推 -->
+        <div id="gpaTab-sim" class="checkin-panel">
+          <div class="two-col-grid">
+            <section class="card">
+              <div class="section-head">
+                <h2>✍️ 输入本学期各科成绩 / 预估分</h2>
+                <div class="header-tools">
+                  <button id="simLoadScheduleBtn" class="btn btn-soft btn-sm" type="button">从当前课表一键导入</button>
+                  <button id="simAddRowBtn" class="btn btn-ghost btn-sm" type="button">＋ 加一门课</button>
+                </div>
+              </div>
+              <p class="muted-text" style="margin-bottom:10px;">成绩留空表示「尚未出分/待考」，输入右侧目标 GPA 即可自动反推待考科目平均至少需要考多少分！</p>
+              <div class="table-wrap">
+                <table class="data-table compact-table">
+                  <thead>
+                    <tr>
+                      <th>课程名称</th>
+                      <th style="width:82px;">学分</th>
+                      <th style="width:96px;">成绩/预估分</th>
+                      <th style="width:74px;">单科绩点</th>
+                      <th style="width:52px;">删</th>
+                    </tr>
+                  </thead>
+                  <tbody id="simTableBody"></tbody>
+                </table>
+              </div>
+            </section>
+
+            <section class="card">
+              <div class="section-head"><h2>🎯 预测学分绩点与目标反推</h2></div>
+              <div class="kpi-number" id="simResultGpa" style="font-size:40px;color:var(--accent-deep);margin:8px 0;">0.0000</div>
+              <p class="muted-text" id="simCreditInfo">已计入 0.0 学分 · 待考 0.0 学分（洛师 5.0 绩点制）</p>
+              <div class="form-grid" style="margin-top:16px;">
+                <label>本学期目标 GPA（如 3.80）
+                  <input type="number" id="simTargetGpa" step="0.05" min="1.0" max="5.0" value="3.80" />
+                </label>
+                <div style="display:flex;align-items:flex-end;">
+                  <button id="simCalcBtn" class="btn btn-primary" type="button" style="width:100%;">计算预测与目标反推</button>
+                </div>
+              </div>
+              <div id="simReverseBox" class="pet-bubble" style="margin-top:14px;padding:12px 14px;font-size:13.5px;">
+                点击「从当前课表一键导入」或填入各科分数，噜噜立刻帮你算出期末预测绩点 🍊
+              </div>
+            </section>
+          </div>
+        </div>
+      </section>
+
+      <!-- ========================================================
+           页面 5.6：学委 · 作业一键收缴与归档查漏（默认 D:\学委作业\）
+           ======================================================== -->
+      <section id="page-homework" class="page">
+        <div class="page-header">
+          <div>
+            <h1>📝 学委作业一键收缴与归档查漏</h1>
+            <p class="page-desc">多文件拖入自动匹配班级点名册，支持规范重命名、学号升序查漏、一键复制催交通知与打包整班 ZIP</p>
+          </div>
+          <div class="header-tools">
+            <span class="pill pill-soft" id="hwRootDirPill" title="当前作业归档根目录">📂 D:\学委作业</span>
+            <button id="hwChangeRootBtn" class="btn btn-ghost btn-sm" type="button">更改归档目录</button>
+            <button id="openNewHwTaskBtn" class="btn btn-primary" type="button">＋ 新建作业任务</button>
+          </div>
+        </div>
+
+        <!-- 任务切换与进度条栏 -->
+        <section class="card" id="hwTaskBarCard">
+          <div class="toolbar-row" style="margin-bottom:10px;">
+            <div class="filter-group">
+              <label style="font-size:13px;font-weight:700;">当前作业任务：</label>
+              <select id="hwTaskSelect" class="input-select" style="min-width:240px;"></select>
+              <span class="pill pill-accent" id="hwDeadlinePill">截止：-</span>
+            </div>
+            <div class="header-tools">
+              <button id="hwOpenFolderBtn" class="btn btn-ghost btn-sm" type="button">📂 打开本地文件夹</button>
+              <button id="hwCopyPathBtn" class="btn btn-ghost btn-sm" type="button">📋 复制目录路径</button>
+              <button id="hwDownloadZipBtn" class="btn btn-soft btn-sm" type="button">📦 打包整班 ZIP</button>
+              <button id="hwDeleteTaskBtn" class="btn btn-danger-soft btn-sm" type="button">🗑️ 删除任务</button>
+            </div>
+          </div>
+
+          <div id="hwEmptyGuide" class="empty-hint" style="display:none;padding:24px 0;">
+            还没有作业收缴任务呢～点击右上角「＋ 新建作业任务」（例如：Python大作业），即可拖入同学文件自动查漏归档！
+          </div>
+
+          <div id="hwActiveWorkspace" style="display:none;flex-direction:column;gap:14px;">
+            <div>
+              <div class="goal-head">
+                <strong id="hwProgressTitle">收缴进度：已交 0 / 76 人</strong>
+                <span class="pill pill-accent" id="hwProgressPct">0.0%</span>
+              </div>
+              <div class="progress-track progress-lg">
+                <div class="progress-fill" id="hwProgressFill" style="width:0%;"></div>
+              </div>
+              <div class="goal-meta" id="hwFolderMeta">归档路径：-</div>
+            </div>
+
+            <!-- 多文件拖拽上传区 -->
+            <div class="upload-slot-card" id="hwDropZone" style="min-height:132px;padding:16px;">
+              <input id="hwFilesInput" type="file" multiple hidden />
+              <div class="slot-icon">📥</div>
+              <div class="slot-title">拖入或点击批量上传同学作业（支持一次选几十个文件）</div>
+              <div class="slot-hint">自动识别文件名中的学号或姓名，支持 .zip / .rar / .docx / .pdf / .py / 图片等任意格式</div>
+              <div class="slot-actions" onclick="event.stopPropagation()">
+                <label class="inline-check" style="background:var(--surface-strong);padding:6px 12px;border-radius:10px;border:1px solid var(--border);">
+                  <input type="checkbox" id="hwRenameToggle" checked /> 一键规范重命名为 <code>学号_姓名.扩展名</code>
+                </label>
+                <input id="hwZipInput" type="file" accept=".zip" hidden />
+                <button id="hwUploadZipBtn" class="btn btn-soft btn-sm" type="button">📦 整班 ZIP 一键拆包归档</button>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- 已交 / 未交查漏双面板 -->
+        <section class="card" id="hwDetailCard" style="display:none;">
+          <div class="section-head">
+            <div class="segment-tabs" role="tablist">
+              <button class="seg-btn active" data-hw-tab="missing" type="button">⚠️ 未交名单 <span id="hwMissingBadge">0</span></button>
+              <button class="seg-btn" data-hw-tab="submitted" type="button">✅ 已交归档 <span id="hwSubmittedBadge">0</span></button>
+              <button class="seg-btn" data-hw-tab="unmatched" type="button">❓ 未识别文件 <span id="hwUnmatchedBadge">0</span></button>
+            </div>
+            <button id="hwCopyReminderBtn" class="btn btn-primary btn-sm" type="button">📋 一键复制班群礼貌催交通知</button>
+          </div>
+
+          <div id="hwTab-missing" class="hw-tab-pane active">
+            <div id="hwReminderPreview" class="reminder-preview-box"></div>
+            <div class="table-wrap" style="margin-top:12px;">
+              <table class="data-table compact-table">
+                <thead>
+                  <tr>
+                    <th style="width:68px;">顺位</th>
+                    <th>学号 ↑</th>
+                    <th>姓名</th>
+                    <th>性别</th>
+                    <th>联系方式</th>
+                    <th style="width:140px;">快捷操作</th>
+                  </tr>
+                </thead>
+                <tbody id="hwMissingBody"></tbody>
+              </table>
+            </div>
+          </div>
+
+          <div id="hwTab-submitted" class="hw-tab-pane">
+            <div class="table-wrap">
+              <table class="data-table compact-table">
+                <thead>
+                  <tr>
+                    <th>学号 ↑</th>
+                    <th>姓名</th>
+                    <th>归档文件名</th>
+                    <th>原文件名</th>
+                    <th>大小</th>
+                    <th>归档时间</th>
+                    <th style="width:76px;">操作</th>
+                  </tr>
+                </thead>
+                <tbody id="hwSubmittedBody"></tbody>
+              </table>
+            </div>
+          </div>
+
+          <div id="hwTab-unmatched" class="hw-tab-pane">
+            <p class="muted-text" style="margin-bottom:10px;">以下文件未能从文件名中识别出班级学号或姓名（已安全保留原名存入归档文件夹）：</p>
+            <div class="table-wrap">
+              <table class="data-table compact-table">
+                <thead>
+                  <tr>
+                    <th>原文件名</th>
+                    <th>归档文件名</th>
+                    <th>大小</th>
+                    <th>上传时间</th>
+                    <th style="width:76px;">操作</th>
+                  </tr>
+                </thead>
+                <tbody id="hwUnmatchedBody"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+      </section>
+
+      <!-- ========================================================
+           页面 5.7：文体部部长 · 量化条图片归档空间（默认 D:\量化\）
+           ======================================================== -->
+      <section id="page-quant" class="page">
+        <div class="page-header">
+          <div>
+            <h1>🏅 文体部部长 · 量化条照片墙</h1>
+            <p class="page-desc">每次活动自动按「&lt;月&gt;月&lt;日&gt;日&lt;活动名&gt;」创建本地原图文件夹（如 11月25日搬运仓库），随时秒查与溯源</p>
+          </div>
+          <div class="header-tools">
+            <span class="pill pill-soft" id="quantRootDirPill">📂 D:\量化</span>
+            <button id="quantChangeRootBtn" class="btn btn-ghost btn-sm" type="button">更改存放目录</button>
+            <button id="openNewQuantBtn" class="btn btn-primary" type="button">＋ 新增量化条活动</button>
+          </div>
+        </div>
+
+        <section class="card" style="padding:14px 18px;">
+          <div class="toolbar-row">
+            <div class="filter-group">
+              <input id="quantSearchInput" class="input-text input-wide" type="text" placeholder="搜索活动名称、日期（如 11月25日）或备注..." />
+              <div class="gender-pills" id="quantTagPills" role="group">
+                <button class="pill-filter active" data-qtag="全部" type="button">全部</button>
+                <button class="pill-filter" data-qtag="志愿搬运" type="button">志愿搬运</button>
+                <button class="pill-filter" data-qtag="比赛执勤" type="button">比赛执勤</button>
+                <button class="pill-filter" data-qtag="会议签到" type="button">会议签到</button>
+                <button class="pill-filter" data-qtag="活动组织" type="button">活动组织</button>
+                <button class="pill-filter" data-qtag="文体排练" type="button">文体排练</button>
+                <button class="pill-filter" data-qtag="其他活动" type="button">其他活动</button>
+              </div>
+            </div>
+            <span class="pill pill-accent" id="quantCountBadge">0 场活动 · 0 张原图</span>
+          </div>
+        </section>
+
+        <div id="quantGalleryGrid" class="quant-grid"></div>
+      </section>
+
+      <!-- ========================================================
+           页面 6：水豚噜噜秘密基地（纯离线聊天室 + 心情树洞日记）
+           ======================================================== -->
+      <section id="page-secret" class="page">
+        <div class="page-header">
+          <div>
+            <h1>♨️ 水豚噜噜秘密基地</h1>
+            <p class="page-desc">100% 纯离线水豚温泉小窝：实时联动课表、消费、打卡、作业未交与量化活动，还有专属心情树洞日记</p>
+          </div>
+          <div class="header-tools">
+            <span class="pill pill-accent" id="secretLevelBadge">Lv.1 泡汤初遇</span>
+            <div class="segment-tabs" role="tablist">
+              <button class="seg-btn active" data-secret-tab="chat" type="button">💬 温泉聊天室</button>
+              <button class="seg-btn" data-secret-tab="diary" type="button">📔 心情树洞日记</button>
+            </div>
+            <button id="clearChatBtn" class="btn btn-ghost btn-sm" type="button">清空聊天</button>
+          </div>
+        </div>
+
+        <!-- 子面板 A：温泉聊天室 -->
+        <div id="secretTab-chat" class="secret-tab-pane active">
+          <div class="secret-grid">
+            <section class="card chat-panel">
+              <div id="chatMessagesBox" class="chat-messages"></div>
+
+              <div class="chat-quick-chips">
+                <button class="btn-mini" data-quick-msg="今天有什么课呀？" type="button">📅 今天有什么课</button>
+                <button class="btn-mini" data-quick-msg="本月花了多少钱？" type="button">💳 本月花了多少</button>
+                <button class="btn-mini" data-quick-msg="最近作业谁没交？" type="button">📝 谁没交作业</button>
+                <button class="btn-mini" data-quick-msg="查一下最近的量化活动" type="button">🏅 最近量化活动</button>
+                <button class="btn-mini" data-quick-msg="看看我的学习和跑步打卡" type="button">🏃 我的打卡战绩</button>
+                <button class="btn-mini" data-quick-msg="代码写得有点累，求安慰" type="button">💛 求抱抱安慰</button>
+              </div>
+
+              <form id="chatForm" class="chat-input-bar">
+                <input id="chatInput" type="text" placeholder="和噜噜说点什么吧：查课表/账单/作业未交/量化记录，或者随便聊心事..." autocomplete="off" />
+                <button class="btn btn-primary" type="submit">发送 🍊</button>
+              </form>
+            </section>
+
+            <div class="stack-col">
+              <section class="card secret-profile-card">
+                <div class="secret-avatar-row">
+                  <img id="secretLuluImg" class="secret-avatar" src="{{ url_for('static', filename='img/lulu/lulu3d_02_shy.jpg') }}" alt="秘密基地噜噜" />
+                  <div>
+                    <h2 style="font-size:17px;">水豚甜妹 · 噜噜 🦫</h2>
+                    <p class="muted-text" id="secretIntimacyText">亲密度 12 分 · 已投喂 3 颗橘子</p>
+                  </div>
+                </div>
+                <div class="progress-track progress-lg" style="margin-top:12px;">
+                  <div class="progress-fill" id="secretLevelBar" style="width: 60%"></div>
+                </div>
+              </section>
+
+              <section class="card">
+                <div class="section-head"><h2>✨ 秘密基地专属小玩意儿</h2></div>
+                <div class="secret-toys">
+                  <button id="toyFortuneBtn" class="toy-btn" type="button">
+                    <span class="toy-icon">🎋</span>
+                    <div>
+                      <strong>每日水豚运势签</strong>
+                      <div class="muted-text">摇一摇看看今天运势与幸运物</div>
+                    </div>
+                  </button>
+                  <button id="toyPraiseBtn" class="toy-btn" type="button">
+                    <span class="toy-icon">🎁</span>
+                    <div>
+                      <strong>噜噜夸夸盲盒</strong>
+                      <div class="muted-text">写代码累了来一口情绪价值</div>
+                    </div>
+                  </button>
+                  <button id="toyFeedBtn" class="toy-btn" type="button">
+                    <span class="toy-icon">🍊</span>
+                    <div>
+                      <strong>投喂一颗小橘子</strong>
+                      <div class="muted-text">亲密度 +5，让噜噜开心转圈圈</div>
+                    </div>
+                  </button>
+                </div>
+              </section>
+            </div>
+          </div>
+        </div>
+
+        <!-- 子面板 B：心情树洞日记 -->
+        <div id="secretTab-diary" class="secret-tab-pane">
+          <div class="two-col-grid">
+            <section class="card">
+              <div class="section-head"><h2>✍️ 写一封给树洞的小日记</h2><span class="pill pill-soft">噜噜必回信</span></div>
+              <form id="diaryForm" class="form-grid">
+                <label>日期
+                  <input id="diaryDateInput" type="date" required />
+                </label>
+                <label>今日心情
+                  <select id="diaryMoodInput">
+                    <option value="元气满满">☀️ 元气满满</option>
+                    <option value="平静治愈" selected>♨️ 平静治愈</option>
+                    <option value="成就感爆棚">🏆 成就感爆棚</option>
+                    <option value="有点小累">😮‍💨 有点小累</option>
+                    <option value="轻微emo">🌧️ 轻微 emo</option>
+                  </select>
+                </label>
+                <label class="full-span">小标题（选填）
+                  <input id="diaryTitleInput" type="text" placeholder="比如：把 Python 大作业又往前推进了一大步！" />
+                </label>
+                <label class="full-span">悄悄写下来吧
+                  <textarea id="diaryContentInput" class="diary-textarea" rows="5" placeholder="今天发生了什么开心事、烦恼事，或者想吐槽什么？写完后噜噜会立刻在下面给你暖心回信～" required></textarea>
+                </label>
+                <div class="full-span" style="display:flex;justify-content:flex-end;">
+                  <button class="btn btn-primary" type="submit">📮 投递进树洞（亲密度 +3）</button>
+                </div>
+              </form>
+            </section>
+
+            <section class="card">
+              <div class="section-head">
+                <h2>💌 树洞回信时光轴</h2>
+                <span class="pill pill-accent" id="diaryCountPill">0 篇日记</span>
+              </div>
+              <div id="diaryListBox" class="diary-timeline"></div>
+            </section>
+          </div>
+        </div>
+      </section>
+
+      <!-- ========================================================
+           页面 7：学期成长与工作战报
+           ======================================================== -->
+      <section id="page-report" class="page">
+        <div class="page-header">
+          <div>
+            <h1>🏆 学期成长与工作战报</h1>
+            <p class="page-desc">实时聚合你的生活消费、学习专注、跑步里程、学委作业、文体部量化与噜噜羁绊数据，一页看清全学期收获</p>
+          </div>
+          <div class="header-tools">
+            <button id="refreshReportBtn" class="btn btn-soft btn-sm" type="button">🔄 刷新战报数据</button>
+            <button id="reportOpenBackupBtn" class="btn btn-primary btn-sm" type="button">💾 一键备份全部数据</button>
+          </div>
+        </div>
+
+        <section class="hero-banner" style="padding:20px 24px;">
+          <div class="hero-left">
+            <div class="hero-badges">
+              <span class="pill pill-accent" id="repOwnerBadge">小宇 · 软件工程示例班</span>
+              <span class="pill pill-soft" id="repLevelBadge">Lv.1 泡汤初遇</span>
+            </div>
+            <h2 style="font-size:22px;margin:6px 0;" id="repHeadline">正在汇总本学期闪闪发光的足迹 ✨</h2>
+            <ul id="repHighlightsList" class="rep-highlights"></ul>
+          </div>
+          <div class="hero-mascot" style="width:118px;height:118px;">
+            <img src="{{ url_for('static', filename='img/lulu/lulu3d_extra_16.webp') }}" alt="学期战报" />
+          </div>
+        </section>
+
+        <div class="report-kpi-grid" id="repKpiGrid"></div>
+
+        <section class="card chart-card">
+          <div class="section-head">
+            <h2>📊 学期五维成长活力图</h2>
+            <span class="pill pill-soft">matplotlib 实时绘制</span>
+          </div>
+          <div class="chart-wrap">
+            <img id="repChartImg" alt="学期成长战报图表" />
+          </div>
+        </section>
+      </section>
+    </main>
+  </div>
+
+  <!-- ==================== 弹窗 1：OCR 识别结果确认窗 ==================== -->
+  <div id="ocrModal" class="modal" aria-hidden="true">
+    <div class="modal-dialog modal-lg">
+      <div class="modal-head">
+        <div>
+          <h3>📸 账单截图离线 OCR 识别结果</h3>
+          <p class="muted-text" id="ocrModalSub">请核对识别内容，可修改分类/金额或取消勾选不需要的条目</p>
+        </div>
+        <button class="modal-close" data-close-modal="ocrModal" type="button">✕</button>
+      </div>
+      <div class="modal-body">
+        <div class="ocr-toolbar">
+          <button id="ocrSelectValidBtn" class="btn btn-soft btn-sm" type="button">仅勾选有效消费</button>
+          <button id="ocrSelectAllBtn" class="btn btn-ghost btn-sm" type="button">全选</button>
+          <button id="ocrUnselectAllBtn" class="btn btn-ghost btn-sm" type="button">全不选</button>
+          <span class="muted-text" id="ocrSelectedCount">已选 0 条</span>
+        </div>
+        <div class="table-wrap">
+          <table class="data-table compact-table">
+            <thead>
+              <tr>
+                <th style="width:42px;">选</th>
+                <th style="width:115px;">日期</th>
+                <th style="width:74px;">时间</th>
+                <th>商户名称</th>
+                <th style="width:110px;">分类</th>
+                <th style="width:82px;">类型</th>
+                <th style="width:94px;">金额</th>
+                <th>状态提示</th>
+              </tr>
+            </thead>
+            <tbody id="ocrPreviewBody"></tbody>
+          </table>
+        </div>
+      </div>
+      <div class="modal-foot">
+        <button class="btn btn-ghost" data-close-modal="ocrModal" type="button">取消</button>
+        <button id="confirmOcrImportBtn" class="btn btn-primary" type="button">确认导入选中账单</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== 弹窗 2：新增 / 编辑消费账单 ==================== -->
+  <div id="expenseModal" class="modal" aria-hidden="true">
+    <div class="modal-dialog">
+      <div class="modal-head">
+        <h3 id="expenseModalTitle">记一笔消费</h3>
+        <button class="modal-close" data-close-modal="expenseModal" type="button">✕</button>
+      </div>
+      <form id="expenseForm" class="modal-body form-grid">
+        <input type="hidden" id="expEditId" />
+        <label>日期 <input type="date" id="expDate" required /></label>
+        <label>时间 <input type="time" id="expTime" value="12:00" /></label>
+        <label class="full-span">商户 / 项目 <input type="text" id="expMerchant" placeholder="如：校园一食堂" required /></label>
+        <label>金额（元） <input type="number" id="expAmount" step="0.01" min="0.01" required /></label>
+        <label>收支类型
+          <select id="expType">
+            <option value="支出">支出</option>
+            <option value="收入">收入</option>
+          </select>
+        </label>
+        <label>消费分类 <select id="expCategory"></select></label>
+        <label>来源平台
+          <select id="expPlatform">
+            <option value="手动录入">手动录入</option>
+            <option value="微信">微信</option>
+            <option value="支付宝">支付宝</option>
+          </select>
+        </label>
+        <label class="full-span">备注 <input type="text" id="expNote" placeholder="选填备注" /></label>
+        <div class="modal-foot full-span">
+          <button class="btn btn-ghost" data-close-modal="expenseModal" type="button">取消</button>
+          <button class="btn btn-primary" type="submit">保存账单</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ==================== 弹窗 3：课程详情 / 新增 / 编辑 ==================== -->
+  <div id="courseModal" class="modal" aria-hidden="true">
+    <div class="modal-dialog">
+      <div class="modal-head">
+        <h3 id="courseModalTitle">课程详情与编辑</h3>
+        <button class="modal-close" data-close-modal="courseModal" type="button">✕</button>
+      </div>
+      <form id="courseForm" class="modal-body form-grid">
+        <input type="hidden" id="courseEditId" />
+        <label class="full-span">课程名称 <input type="text" id="courseName" required /></label>
+        <label>星期几
+          <select id="courseWeekday">
+            <option value="1">周一</option><option value="2">周二</option><option value="3">周三</option>
+            <option value="4">周四</option><option value="5">周五</option><option value="6">周六</option><option value="7">周日</option>
+          </select>
+        </label>
+        <label>周次规则 <input type="text" id="courseWeeks" placeholder="如 1-18 / 1-17单 / 2-18双 / 10-13,16-18" required /></label>
+        <label>开始节次 <input type="number" id="courseStart" min="1" max="11" value="1" required /></label>
+        <label>结束节次 <input type="number" id="courseEnd" min="1" max="11" value="2" required /></label>
+        <label class="full-span">上课地点 <input type="text" id="courseLocation" placeholder="如：主教学区 G5-410" /></label>
+        <label>卡片颜色 <input type="color" id="courseColor" value="#F08A38" /></label>
+        <label>备注 <input type="text" id="courseNote" placeholder="如：单周教室 / 实验课" /></label>
+        <div class="modal-foot full-span" style="justify-content:space-between;">
+          <button id="deleteCourseBtn" class="btn btn-danger-soft" type="button" style="display:none;">删除此课</button>
+          <div style="display:flex;gap:8px;margin-left:auto;">
+            <button class="btn btn-ghost" data-close-modal="courseModal" type="button">取消</button>
+            <button class="btn btn-primary" type="submit">保存课程</button>
+          </div>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ==================== 弹窗 4：新增同学（不含宿舍号） ==================== -->
+  <div id="studentModal" class="modal" aria-hidden="true">
+    <div class="modal-dialog">
+      <div class="modal-head">
+        <h3>新增 / 更新同学信息</h3>
+        <button class="modal-close" data-close-modal="studentModal" type="button">✕</button>
+      </div>
+      <form id="studentForm" class="modal-body form-grid">
+        <label>学号 <input type="text" id="stuIdInput" placeholder="如：202500001" required /></label>
+        <label>姓名 <input type="text" id="stuNameInput" placeholder="如：林晓雨" required /></label>
+        <label>性别
+          <select id="stuGenderInput">
+            <option value="男">男</option>
+            <option value="女">女</option>
+          </select>
+        </label>
+        <label>联系方式 <input type="text" id="stuPhoneInput" placeholder="手机号" /></label>
+        <div class="modal-foot full-span">
+          <button class="btn btn-ghost" data-close-modal="studentModal" type="button">取消</button>
+          <button class="btn btn-primary" type="submit">保存同学信息</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ==================== 弹窗 5：新建学期（规范学年 + 学期下拉选择） ==================== -->
+  <div id="semesterModal" class="modal" aria-hidden="true">
+    <div class="modal-dialog">
+      <div class="modal-head">
+        <h3>📅 新建学年学期</h3>
+        <button class="modal-close" data-close-modal="semesterModal" type="button">✕</button>
+      </div>
+      <form id="semesterForm" class="modal-body form-grid">
+        <label>选择学年
+          <select id="newSemYear">
+            <option value="2025-2026学年">2025-2026学年（大一）</option>
+            <option value="2026-2027学年" selected>2026-2027学年（大二）</option>
+            <option value="2027-2028学年">2027-2028学年（大三）</option>
+            <option value="2028-2029学年">2028-2029学年（大四）</option>
+          </select>
+        </label>
+        <label>选择学期
+          <select id="newSemTerm">
+            <option value="第一学期">第一学期（秋季）</option>
+            <option value="第二学期" selected>第二学期（春季）</option>
+          </select>
+        </label>
+        <label>第 1 周周一日期 <input type="date" id="newSemStart" value="2027-03-01" required /></label>
+        <label>学期总周数 <input type="number" id="newSemWeeks" min="1" max="25" value="18" required /></label>
+        <div class="modal-foot full-span">
+          <button class="btn btn-ghost" data-close-modal="semesterModal" type="button">取消</button>
+          <button class="btn btn-primary" type="submit">创建并切换到该学期</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ==================== 弹窗 6：课表截图 OCR 确认窗 ==================== -->
+  <div id="schOcrModal" class="modal" aria-hidden="true">
+    <div class="modal-dialog modal-lg">
+      <div class="modal-head">
+        <div>
+          <h3>📸 课表截图离线 OCR 识别结果</h3>
+          <p class="muted-text" id="schOcrModalSub">请核对课程名、教室与周次范围（如 1-18 / 1-17单 / 2-18双），确认后批量导入当前学期</p>
+        </div>
+        <button class="modal-close" data-close-modal="schOcrModal" type="button">✕</button>
+      </div>
+      <div class="modal-body">
+        <div class="ocr-toolbar" style="justify-content:space-between;">
+          <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+            <strong style="font-size:13px;">导入目标学期：</strong>
+            <select id="schOcrTargetSem" class="input-select"></select>
+            <strong style="font-size:13px;margin-left:6px;">安排到第</strong>
+            <input id="schOcrTargetWeekInput" type="number" min="1" max="25" value="1" class="input-text" style="width:62px;padding:5px 8px;text-align:center;" />
+            <strong style="font-size:13px;">周</strong>
+          </div>
+          <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+            <button id="schOcrOnlyThisWeekBtn" class="btn btn-soft btn-sm" type="button">应用到该周</button>
+            <button id="schOcrAllWeeksBtn" class="btn btn-ghost btn-sm" type="button">设为全学期</button>
+          </div>
+        </div>
+        <div class="table-wrap">
+          <table class="data-table compact-table">
+            <thead>
+              <tr>
+                <th style="width:40px;">选</th>
+                <th>课程名称</th>
+                <th style="width:76px;">星期</th>
+                <th style="width:64px;">开始节</th>
+                <th style="width:64px;">结束节</th>
+                <th>上课地点</th>
+                <th style="width:104px;">周次规则</th>
+              </tr>
+            </thead>
+            <tbody id="schOcrPreviewBody"></tbody>
+          </table>
+        </div>
+      </div>
+      <div class="modal-foot">
+        <button class="btn btn-ghost" data-close-modal="schOcrModal" type="button">取消</button>
+        <button id="confirmSchOcrImportBtn" class="btn btn-primary" type="button">确认导入到当前学期</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== 弹窗：学委随机点名抽取器 ==================== -->
+  <div id="randomPickerModal" class="modal" aria-hidden="true">
+    <div class="modal-dialog confirm-dialog">
+      <div class="modal-head confirm-head">
+        <div class="confirm-title-wrap">
+          <img class="confirm-avatar" src="{{ url_for('static', filename='img/lulu/lulu3d_extra_16.webp') }}" alt="随机点名" />
+          <div>
+            <h3>🎲 班级随机点名抽取器</h3>
+            <div class="muted-text" style="font-size:11.5px;margin-top:2px;">班会互动、课堂提问或抽查作业神器</div>
+          </div>
+        </div>
+        <button class="modal-close" data-close-modal="randomPickerModal" type="button">✕</button>
+      </div>
+      <div class="modal-body" style="display:flex;flex-direction:column;gap:14px;">
+        <div class="form-grid">
+          <label>抽取范围
+            <select id="rpGenderSelect">
+              <option value="全部">全班同学</option>
+              <option value="男">仅男生</option>
+              <option value="女">仅女生</option>
+            </select>
+          </label>
+          <label>抽取人数
+            <select id="rpCountSelect">
+              <option value="1" selected>1 位幸运同学</option>
+              <option value="2">2 位同学</option>
+              <option value="3">3 位同学</option>
+              <option value="5">5 位同学</option>
+            </select>
+          </label>
+        </div>
+        <div id="rpStageBox" class="rp-stage-box">点击下方按钮开始滚动抽取 ✨</div>
+        <div id="rpResultChips" class="rp-result-chips"></div>
+      </div>
+      <div class="modal-foot">
+        <button class="btn btn-ghost" data-close-modal="randomPickerModal" type="button">关闭</button>
+        <button id="rpStartBtn" class="btn btn-primary" type="button">🎰 开始随机抽取</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== 弹窗：新建学委作业收缴任务 ==================== -->
+  <div id="newHwTaskModal" class="modal" aria-hidden="true">
+    <div class="modal-dialog">
+      <div class="modal-head">
+        <h3>📝 新建学委作业收缴任务</h3>
+        <button class="modal-close" data-close-modal="newHwTaskModal" type="button">✕</button>
+      </div>
+      <form id="newHwTaskForm" class="modal-body">
+        <div class="form-grid">
+          <label class="full-span">作业名称
+            <input id="hwTitleInput" type="text" placeholder="例如：Python大作业 / 数据结构实验三" required />
+          </label>
+          <label>所属课程
+            <input id="hwCourseInput" type="text" placeholder="例如：Python程序设计" />
+          </label>
+          <label>截止日期
+            <input id="hwDeadlineInput" type="date" />
+          </label>
+          <label class="full-span">默认文件重命名规则
+            <select id="hwRenameRuleInput">
+              <option value="id_name" selected>规范重命名为「学号_姓名.扩展名」（推荐）</option>
+              <option value="none">保留同学上传的原文件名</option>
+            </select>
+          </label>
+        </div>
+        <div class="modal-foot" style="padding:16px 0 0;margin-top:14px;">
+          <button class="btn btn-ghost" data-close-modal="newHwTaskModal" type="button">取消</button>
+          <button class="btn btn-primary" type="submit">创建任务并建好目录</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ==================== 弹窗：新增文体部量化条活动 ==================== -->
+  <div id="quantRecordModal" class="modal" aria-hidden="true">
+    <div class="modal-dialog modal-lg">
+      <div class="modal-head">
+        <h3>🏅 新增量化条图片归档</h3>
+        <button class="modal-close" data-close-modal="quantRecordModal" type="button">✕</button>
+      </div>
+      <form id="quantRecordForm" class="modal-body">
+        <div class="form-grid">
+          <label>活动日期
+            <input id="qDateInput" type="date" required />
+          </label>
+          <label>活动名称
+            <input id="qNameInput" type="text" placeholder="例如：搬运仓库 / 篮球赛执勤" required />
+          </label>
+          <label>活动标签
+            <select id="qTagInput">
+              <option value="志愿搬运">志愿搬运</option>
+              <option value="比赛执勤">比赛执勤</option>
+              <option value="会议签到">会议签到</option>
+              <option value="活动组织">活动组织</option>
+              <option value="文体排练">文体排练</option>
+              <option value="其他活动">其他活动</option>
+            </select>
+          </label>
+          <label>备注 / 分值说明
+            <input id="qNoteInput" type="text" placeholder="例如：每人 +2 分，共 6 张签字条" />
+          </label>
+          <div class="full-span">
+            <div class="muted-text" id="qFolderPreview" style="margin-bottom:8px;font-weight:700;color:var(--accent-deep);">
+              自动生成目录预览：-
+            </div>
+            <div class="upload-slot-card" id="qImgDropZone" style="min-height:118px;padding:14px;">
+              <input id="qImgsInput" type="file" accept="image/*" multiple hidden />
+              <div class="slot-title">📸 拖入或点击选择多张量化条原图（也可打开本窗后按 Ctrl+V 粘贴）</div>
+              <div class="slot-desc" id="qImgsLabel">尚未选择图片</div>
+            </div>
+          </div>
+        </div>
+        <div class="modal-foot" style="padding:16px 0 0;margin-top:14px;">
+          <button class="btn btn-ghost" data-close-modal="quantRecordModal" type="button">取消</button>
+          <button class="btn btn-primary" type="submit">保存原图并归档到照片墙</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ==================== 弹窗：图片高清大图灯箱 ==================== -->
+  <div id="imageLightboxModal" class="modal" aria-hidden="true">
+    <div class="modal-dialog modal-lg" style="max-width:880px;">
+      <div class="modal-head">
+        <h3 id="lightboxTitle">图片预览</h3>
+        <button class="modal-close" data-close-modal="imageLightboxModal" type="button">✕</button>
+      </div>
+      <div class="modal-body" style="text-align:center;">
+        <img id="lightboxImg" src="" alt="量化条大图" style="max-width:100%;max-height:70vh;border-radius:14px;box-shadow:var(--shadow-sm);" />
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== 弹窗：一键备份与安全恢复 ==================== -->
+  <div id="backupModal" class="modal" aria-hidden="true">
+    <div class="modal-dialog modal-lg">
+      <div class="modal-head">
+        <h3>💾 水豚小窝 · 一键备份与安全恢复</h3>
+        <button class="modal-close" data-close-modal="backupModal" type="button">✕</button>
+      </div>
+      <div class="modal-body">
+        <div class="two-col-grid">
+          <div class="guide-block" style="display:flex;flex-direction:column;justify-content:space-between;gap:12px;">
+            <div>
+              <h4>📥 导出全部本地数据备份</h4>
+              <p class="muted-text">将账单、打卡、多学期课表、点名册、作业记录、量化索引、秘密基地聊天与树洞日记完整打包为安全 <code>.zip</code> 快照。</p>
+            </div>
+            <button id="exportBackupBtn" class="btn btn-primary" type="button">立即下载完整备份 (.zip)</button>
+          </div>
+          <div class="guide-block" style="display:flex;flex-direction:column;justify-content:space-between;gap:12px;">
+            <div>
+              <h4>📤 从备份文件安全恢复</h4>
+              <p class="muted-text">系统会先校验备份完整性，并自动保留一份恢复前安全副本（<code>.pre_restore.bak</code>），绝不担心误覆盖。</p>
+            </div>
+            <div>
+              <input id="restoreBackupInput" type="file" accept=".zip" hidden />
+              <button id="restoreBackupBtn" class="btn btn-soft" type="button" style="width:100%;">选择 .zip 备份文件恢复</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== 弹窗：综测上传格式与公式说明 ==================== -->
+  <div id="gpaGuideModal" class="modal" aria-hidden="true">
+    <div class="modal-dialog modal-lg">
+      <div class="modal-head">
+        <h3>📖 洛阳师范学院综测上传规范与计算说明</h3>
+        <button class="modal-close" data-close-modal="gpaGuideModal" type="button">✕</button>
+      </div>
+      <div class="modal-body" style="display:flex;flex-direction:column;gap:14px;">
+        <div class="guide-block">
+          <h4>🏫 一、单学期综测怎么传？</h4>
+          <p class="muted-text">1. <strong>教务成绩表（必填）</strong>：直接上传教务系统导出的班级成绩 Excel（<code>.xlsx</code>），也兼容普通宽表、明细长表或成绩截图。</p>
+          <p class="muted-text">2. <strong>量化成绩表（选填）</strong>：若教务表未内嵌「量化」工作表，可点「下载纯量化标准模板」填入 <code>学号 | 姓名 | 二课量化 | 德育扣分</code> 后拖到右侧上传。</p>
+          <p class="muted-text">3. <strong>第 ② 步勾选培养方案课程</strong>：系统自动识别全部课程表头并预勾「必修/限选」，核对勾选后只算你勾选的课程。</p>
+        </div>
+        <div class="guide-block">
+          <h4>🏆 二、学年综测怎么传？</h4>
+          <p class="muted-text">必须先在「单学期综测」分别完成上、下学期计算并点击<strong>「导出美化 Excel（供学年汇总）」</strong>，再把这两份美化表格拖入「学年综测」；第 ② 步自动筛出全年挂科记录，勾选补考通过后该科学分绩点直接记为 <strong>1</strong>（导出 Excel 标黄色高亮）。</p>
+        </div>
+        <div class="guide-block">
+          <h4>📐 三、核心计算公式（与洛师官方及附件 1 备查表完全一致）</h4>
+          <ul class="guide-formula-list">
+            <li>单科学分绩点：<code>&lt;60 记 0</code>；<code>≥60 记 ((分数 - 50) / 10) × 学分</code></li>
+            <li>量化最终值：<code>(min(二课量化, 100) + (100 - Σ|各月德育扣分|)) / 2</code></li>
+            <li>量化绩点（固定 3.0 学分/学期）：<code>&lt;60 记 0</code>；<code>≥60 记 ((量化最终值 - 50) / 10) × 3</code></li>
+            <li>单学期学习/综测绩点：分母固定为<strong>勾选的全部培养方案课程学分之和</strong>（含量化再 <code>+ 3.0</code>）</li>
+            <li>学年学习/综测绩点：两学期学习总绩点之和除以两学期总学分（含量化分子加两学期量化绩点、分母 <code>+ 6.0</code>）</li>
+          </ul>
+        </div>
+      </div>
+      <div class="modal-foot">
+        <button class="btn btn-primary" data-close-modal="gpaGuideModal" type="button">明白啦</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== 弹窗：小宇提示 · 导出 Word 备查表抬头设置 ==================== -->
+  <div id="gpaDocxModal" class="modal" aria-hidden="true">
+    <div class="modal-dialog confirm-dialog">
+      <div class="modal-head confirm-head">
+        <div class="confirm-title-wrap">
+          <img class="confirm-avatar" src="{{ url_for('static', filename='img/lulu/lulu3d_11_sohu01.webp') }}" alt="导出备查表" />
+          <div>
+            <div style="display:flex;align-items:center;gap:8px;">
+              <h3>导出 Word 备查表</h3>
+              <span class="pill pill-accent" id="docxModalBadge" style="font-size:11px;">单学期 12 列</span>
+            </div>
+            <div class="muted-text" style="font-size:11.5px;margin-top:2px;">核对抬头与签字人信息后，一键生成附件 1 (.docx)</div>
+          </div>
+        </div>
+        <button class="modal-close" data-close-modal="gpaDocxModal" type="button">✕</button>
+      </div>
+      <form id="gpaDocxForm" class="modal-body">
+        <div class="form-grid">
+          <label>学院名称
+            <input id="docxCollegeInput" type="text" value="信息技术学院" required />
+          </label>
+          <label>班级名称
+            <input id="docxClassInput" type="text" value="软件工程示例班" required />
+          </label>
+          <label class="full-span">学年 / 学期抬头
+            <input id="docxTermInput" type="text" value="2025 — 2026 学年第二学期" required />
+          </label>
+          <label>班长姓名
+            <input id="docxMonitorInput" type="text" value="示例班长" required />
+          </label>
+          <label>测评工作组负责人
+            <input id="docxLeaderInput" type="text" value="示例学委" required />
+          </label>
+        </div>
+        <div class="modal-foot" style="padding:16px 0 0;margin-top:14px;">
+          <button class="btn btn-ghost" data-close-modal="gpaDocxModal" type="button">取消</button>
+          <button class="btn btn-primary" type="submit">📝 立即生成并下载 .docx</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ==================== 全局美化弹窗：小宇提示（支持高危警告与二次确认） ==================== -->
+  <div id="customConfirmModal" class="modal" aria-hidden="true">
+    <div class="modal-dialog confirm-dialog">
+      <div class="modal-head confirm-head">
+        <div class="confirm-title-wrap">
+          <img id="confirmLuluImg" class="confirm-avatar" src="{{ url_for('static', filename='img/lulu/lulu3d_11_sohu01.webp') }}" alt="小宇提示" />
+          <div>
+            <div style="display:flex;align-items:center;gap:8px;">
+              <h3 id="confirmBrandTitle">小宇提示</h3>
+              <span id="confirmWarnTag" class="warn-badge">⚠️ 警告 · 需确认</span>
+            </div>
+            <div id="confirmStepHint" class="muted-text" style="font-size:11.5px;margin-top:2px;">请仔细核对本次操作</div>
+          </div>
+        </div>
+        <button class="modal-close" id="confirmCloseBtn" type="button">✕</button>
+      </div>
+      <div class="modal-body">
+        <div id="confirmMessageBox" class="confirm-msg-box"></div>
+        <div id="confirmSecondBanner" class="confirm-second-banner" style="display:none;">
+          <strong>🚨 二次最终确认：</strong>请再次确认执行此操作，确认后将立即生效且无法撤回！
+        </div>
+      </div>
+      <div class="modal-foot">
+        <button id="confirmCancelBtn" class="btn btn-ghost" type="button">取消</button>
+        <button id="confirmOkBtn" class="btn btn-primary" type="button">确认继续</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== 全局美化输入弹窗：小宇提示（替代原生 prompt） ==================== -->
+  <div id="customPromptModal" class="modal" aria-hidden="true">
+    <div class="modal-dialog confirm-dialog">
+      <div class="modal-head confirm-head">
+        <div class="confirm-title-wrap">
+          <img class="confirm-avatar" src="{{ url_for('static', filename='img/lulu/lulu3d_09_phone.jpg') }}" alt="小宇提示" />
+          <div>
+            <div style="display:flex;align-items:center;gap:8px;">
+              <h3>小宇提示</h3>
+              <span class="pill pill-accent" style="font-size:11px;">✨ 参数设置</span>
+            </div>
+            <div id="promptSubHint" class="muted-text" style="font-size:11.5px;margin-top:2px;">请输入新数值后保存</div>
+          </div>
+        </div>
+        <button class="modal-close" id="promptCloseBtn" type="button">✕</button>
+      </div>
+      <form id="customPromptForm" class="modal-body">
+        <label id="promptLabel" style="display:block;font-size:13.5px;font-weight:700;margin-bottom:10px;"></label>
+        <input id="promptInput" class="input-text" type="text" style="width:100%;padding:10px 12px;font-size:14px;" required />
+        <div class="modal-foot" style="padding:16px 0 0;margin-top:14px;">
+          <button id="promptCancelBtn" class="btn btn-ghost" type="button">取消</button>
+          <button class="btn btn-primary" type="submit">确认保存</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- 全局轻提示 Toast -->
+  <div id="toastBox" class="toast-box" role="status" aria-live="polite"></div>
+
+  <!-- 全局加载遮罩（OCR 识别时显示） -->
+  <div id="loadingOverlay" class="loading-overlay" aria-hidden="true">
+    <div class="loading-card">
+      <img src="{{ url_for('static', filename='img/lulu/lulu3d_13_xiaonie03.gif') }}" alt="识别中" />
+      <p id="loadingText">噜噜正在用离线 OCR 认真读取账单截图...</p>
+    </div>
+  </div>
+
+  <script src="{{ url_for('static', filename='js/core.js') }}"></script>
+  <script src="{{ url_for('static', filename='js/modules/life.js') }}"></script>
+  <script src="{{ url_for('static', filename='js/modules/academic.js') }}"></script>
+  <script src="{{ url_for('static', filename='js/modules/leader.js') }}"></script>
+  <script src="{{ url_for('static', filename='js/app.js') }}"></script>
+</body>
+</html>

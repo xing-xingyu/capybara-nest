@@ -1,0 +1,38 @@
+# Python virtual environments & bytecode
+.venv/
+venv/
+env/
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+
+# PyInstaller build artifacts & binaries (publish executables via GitHub Releases)
+build/
+dist/
+*.spec
+
+# Personal local database, backups & runtime data (NEVER commit real user data)
+data/*.db
+data/*.db-wal
+data/*.db-shm
+data/*.bak
+data/uploads/
+data/exports/
+data/量化/
+data/学委作业/
+
+# Private local classmate rosters & real grade test sheets (PII protection)
+data/roster_*.csv
+!data/roster_demo.csv
+sample_test_files/
+
+# Internal dev planning notes
+V2_PLAN.md
+
+# OS / IDE / Logs
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+*.log
