@@ -11,7 +11,7 @@ import tempfile
 import unittest
 import warnings
 from contextlib import closing
-from datetime import date, datetime
+from datetime import date, datetime, timedelta
 from pathlib import Path
 from unittest.mock import patch
 from uuid import uuid4
@@ -22,7 +22,7 @@ from PIL import Image
 # 兼容从项目根目录直接执行本脚本。
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
-from core import config, database, lulu_chat
+from core import config, database, lulu_chat, schedule_utils
 
 
 STUDENTS = (
@@ -653,6 +653,408 @@ class LuluChatTests(DatabaseCase):
         self.assertEqual(result["tag"], expected_tag)
         self.assertTrue(result["content"].strip())
         self.assertIn(result["sticker"], lulu_chat.LULU_STICKERS.values())
+
+
+# ==============================================================================
+# 真实日期学期定位（Bug2「回到本周」/ Bug3「今日课表」/ 总览统一）+ 量化立即可查
+# ==============================================================================
+
+SEM_A = {"name": "2025-2026学年第一学期", "start_date": "2025-09-01", "total_weeks": 18}
+# SEM_A 真实区间 [2025-09-01, 2026-01-05)：2025-10-06 正好位于第 5 周
+SEM_B = {"name": "2025-2026学年第二学期", "start_date": "2026-03-02", "total_weeks": 16}
+# SEM_B 真实区间 [2026-03-02, 2026-06-22)
+# init_db 预置的默认学期：2026-09-07 开学 18 周，区间 [2026-09-07, 2027-01-04)
+
+IN_SEMESTER_DAY = date(2025, 10, 6)           # 落在 SEM_A 第 5 周
+VACATION_DAY = date(2026, 2, 10)              # 寒假空档：SEM_A 已结束、SEM_B 尚未开学
+BEFORE_ANY_SEMESTER_DAY = date(2025, 1, 15)   # 所有学期都还没开学
+
+
+class FixedDate(date):
+    """测试替身：把 date.today() 固定到 _fixed 指定的真实日期。"""
+
+    _fixed = None
+
+    @classmethod
+    def today(cls):
+        return cls._fixed
+
+
+class FixedDatetime(datetime):
+    """测试替身：把 datetime.now() 固定到 _fixed 指定的时刻。"""
+
+    _fixed = None
+
+    @classmethod
+    def now(cls, tz=None):
+        if tz is not None and cls._fixed.tzinfo is None:
+            return cls._fixed.replace(tzinfo=tz)
+        return cls._fixed
+
+
+def make_app_client():
+    """导入 app 并通过完整应用工厂创建真实 Flask 测试客户端。"""
+    import app as app_module
+
+    return app_module, app_module.create_app().test_client()
+
+
+class RealSemesterCase(DatabaseCase):
+    """统一定位两个真实学期（SEM_A / SEM_B），并提供加课助手。"""
+
+    def setUp(self):
+        super().setUp()
+        self.sem_a = self.add_semester(SEM_A)
+        self.sem_b = self.add_semester(SEM_B)
+
+    def add_semester(self, spec, set_current=False):
+        return database.create_semester(
+            spec["name"],
+            spec["start_date"],
+            spec["total_weeks"],
+            set_current=set_current,
+            db_path=self.db_path,
+        )
+
+    def add_course(self, semester_id, course_name, weekday, weeks_spec="1-18"):
+        return database.add_course(
+            {
+                "semester_id": semester_id,
+                "course_name": course_name,
+                "weekday": weekday,
+                "start_period": 1,
+                "end_period": 2,
+                "location": "测试教室",
+                "weeks_spec": weeks_spec,
+            },
+            self.db_path,
+        )
+
+
+class RealSemesterResolutionTests(RealSemesterCase):
+    """真实日期学期匹配与假期空档解析。"""
+
+    def test_real_date_matching_returns_true_semester_and_week(self):
+        result = database.resolve_real_current_semester(today=IN_SEMESTER_DAY, db_path=self.db_path)
+        self.assertEqual(set(result), {"semester", "real_week", "in_vacation", "nearest_semester"})
+        self.assertEqual(result["semester"]["id"], self.sem_a)
+        self.assertEqual(result["real_week"], 6)
+        self.assertFalse(result["in_vacation"])
+        self.assertEqual(result["nearest_semester"]["id"], self.sem_a)
+
+        # 区间左闭右开：开学日 = 第 1 周，最后一天 = 第 18 周，次日即出区间
+        start = date(2025, 9, 1)
+        self.assertEqual(
+            database.resolve_real_current_semester(today=start, db_path=self.db_path)["real_week"], 1
+        )
+        last_day = start + timedelta(days=18 * 7 - 1)
+        self.assertEqual(
+            database.resolve_real_current_semester(today=last_day, db_path=self.db_path)["real_week"], 18
+        )
+        first_after = start + timedelta(days=18 * 7)
+        self.assertTrue(
+            database.resolve_real_current_semester(today=first_after, db_path=self.db_path)["in_vacation"]
+        )
+
+    def test_vacation_gap_returns_nearest_semester(self):
+        result = database.resolve_real_current_semester(today=VACATION_DAY, db_path=self.db_path)
+        self.assertIsNone(result["semester"])
+        self.assertIsNone(result["real_week"])
+        self.assertTrue(result["in_vacation"])
+        # 2026-02-10 距 SEM_B（2026-03-02 开学）更近，而不是刚结束的 SEM_A
+        self.assertEqual(result["nearest_semester"]["id"], self.sem_b)
+
+        early = database.resolve_real_current_semester(today=BEFORE_ANY_SEMESTER_DAY, db_path=self.db_path)
+        self.assertTrue(early["in_vacation"])
+        self.assertEqual(early["nearest_semester"]["id"], self.sem_a)
+
+    def test_resolver_ignores_polluted_is_current_flag(self):
+        # 模拟「浏览 / 切换过历史学期」：is_current 指向不包含真实今天的 SEM_B
+        self.assertTrue(database.set_current_semester(self.sem_b, self.db_path))
+        self.assertEqual(database.get_semester(None, self.db_path)["id"], self.sem_b)
+
+        result = database.resolve_real_current_semester(today=IN_SEMESTER_DAY, db_path=self.db_path)
+        self.assertEqual(result["semester"]["id"], self.sem_a)
+        self.assertFalse(result["in_vacation"])
+        # 解析过程本身也不会改写 is_current
+        self.assertEqual(database.get_semester(None, self.db_path)["id"], self.sem_b)
+
+    def test_schedule_utils_and_database_resolvers_agree(self):
+        semesters = database.list_semesters(self.db_path)
+        for day in (IN_SEMESTER_DAY, VACATION_DAY, BEFORE_ANY_SEMESTER_DAY):
+            with self.subTest(day=day):
+                expected = database.resolve_real_current_semester(today=day, db_path=self.db_path)
+                self.assertEqual(
+                    schedule_utils.resolve_real_current_semester(today=day, semesters=semesters), expected
+                )
+                # 不传学期列表时，schedule_utils 版本自动从数据库读取
+                self.assertEqual(schedule_utils.resolve_real_current_semester(today=day), expected)
+
+    def test_semester_with_invalid_start_date_is_ignored(self):
+        bad_id = database.create_semester(
+            "非法日期学期", "2026-13-45", 18, set_current=False, db_path=self.db_path
+        )
+        hit = database.resolve_real_current_semester(today=IN_SEMESTER_DAY, db_path=self.db_path)
+        self.assertEqual(hit["semester"]["id"], self.sem_a)
+        vacation = database.resolve_real_current_semester(today=VACATION_DAY, db_path=self.db_path)
+        self.assertEqual(vacation["nearest_semester"]["id"], self.sem_b)
+        self.assertNotEqual(vacation["nearest_semester"]["id"], bad_id)
+
+    def test_vacation_summary_has_no_courses_and_gentle_notice(self):
+        summary = schedule_utils.build_vacation_today_summary(
+            VACATION_DAY, database.get_semester(self.sem_b, self.db_path)
+        )
+        self.assertEqual(summary["today_courses"], [])
+        self.assertIsNone(summary["current_week"])
+        self.assertIsNone(summary["current_class"])
+        self.assertTrue(summary["in_vacation"])
+        self.assertIn("今天是假期", summary["countdown_text"])
+        self.assertIn("2025-2026学年第二学期", summary["vacation_notice"])
+
+
+class ScheduleRealTodayApiTests(RealSemesterCase):
+    """「回到本周」real_today=1：真实当前学期 + 真实当前周 / 假期停靠最近学期。"""
+
+    def setUp(self):
+        super().setUp()
+        self.app_module, self.client = make_app_client()
+        # is_current 保持在预置默认学期（2026-09-07 开学，不包含真实今天）
+        self.default_sem_id = database.get_semester(None, self.db_path)["id"]
+
+    def test_real_today_returns_true_current_semester_and_week(self):
+        FixedDate._fixed = IN_SEMESTER_DAY
+        # 先浏览默认学期（历史 / 其他学期），再点「回到本周」
+        browsed_resp = self.client.get(f"/api/schedule?semester_id={self.default_sem_id}")
+        self.assertEqual(browsed_resp.status_code, 200)
+        self.assertEqual(browsed_resp.get_json()["active_semester"]["id"], self.default_sem_id)
+
+        with patch.object(self.app_module, "date", FixedDate):
+            resp = self.client.get("/api/schedule?real_today=1")
+        self.assertEqual(resp.status_code, 200)
+        data = resp.get_json()
+
+        self.assertTrue(data["real_today"])
+        self.assertFalse(data["in_vacation"])
+        self.assertEqual(data["vacation_notice"], "")
+        self.assertEqual(data["active_semester"]["id"], self.sem_a)
+        self.assertEqual(data["semester_name"], SEM_A["name"])
+        self.assertEqual(data["current_week"], 6)
+        self.assertEqual(data["real_week"], 6)
+        self.assertEqual(data["week_data"]["week_num"], 6)
+        self.assertEqual(data["today_summary"]["current_week"], 6)
+        self.assertFalse(data["today_summary"]["in_vacation"])
+        # 学期下拉数据包含真实当前学期，且 is_current 没有被浏览历史学期改写
+        self.assertIn(self.sem_a, [s["id"] for s in data["semesters"]])
+        self.assertEqual(database.get_semester(None, self.db_path)["id"], self.default_sem_id)
+
+    def test_real_today_docks_to_nearest_semester_during_vacation(self):
+        FixedDate._fixed = VACATION_DAY
+        with patch.object(self.app_module, "date", FixedDate):
+            resp = self.client.get("/api/schedule?real_today=1")
+        self.assertEqual(resp.status_code, 200)
+        data = resp.get_json()
+
+        self.assertTrue(data["real_today"])
+        self.assertTrue(data["in_vacation"])
+        self.assertIsNone(data["real_week"])
+        self.assertEqual(data["nearest_semester"]["id"], self.sem_b)
+        # 假期时课表停靠到距离今天最近的学期，方便停靠浏览
+        self.assertEqual(data["active_semester"]["id"], self.sem_b)
+        self.assertIn("假期", data["vacation_notice"])
+        self.assertEqual(data["today_summary"]["today_courses"], [])
+        self.assertTrue(data["today_summary"]["in_vacation"])
+        self.assertIn("假期", data["today_summary"]["countdown_text"])
+        # 尚未开学 → 停靠在第 1 周
+        self.assertEqual(data["current_week"], 1)
+        self.assertEqual(data["week_data"]["week_num"], 1)
+
+    def test_browsing_history_semester_does_not_pollute_real_today(self):
+        FixedDate._fixed = IN_SEMESTER_DAY
+        with patch.object(self.app_module, "date", FixedDate):
+            browsed = self.client.get(f"/api/schedule?semester_id={self.sem_b}").get_json()
+            self.assertEqual(browsed["active_semester"]["id"], self.sem_b)
+            self.assertFalse(browsed["real_today"])
+            back_resp = self.client.get("/api/schedule?real_today=1")
+        self.assertEqual(back_resp.status_code, 200)
+        back = back_resp.get_json()
+
+        self.assertEqual(back["active_semester"]["id"], self.sem_a)
+        self.assertEqual(back["current_week"], 6)
+        self.assertEqual(database.get_semester(None, self.db_path)["id"], self.default_sem_id)
+
+
+class OverviewRealSemesterTests(RealSemesterCase):
+    """总览仪表盘今日课表：统一按真实日期定位，不受课表页切换历史学期影响。"""
+
+    def setUp(self):
+        super().setUp()
+        self.app_module, self.client = make_app_client()
+        self.default_sem_id = database.get_semester(None, self.db_path)["id"]
+        self.add_course(self.sem_a, "真实当前学期数据结构", IN_SEMESTER_DAY.isoweekday())
+        # is_current 指向的默认学期里放一门同星期的课，验证总览绝不盲从 is_current
+        self.add_course(self.default_sem_id, "错误学期课程", IN_SEMESTER_DAY.isoweekday())
+
+    def test_overview_today_schedule_uses_real_current_semester(self):
+        FixedDate._fixed = IN_SEMESTER_DAY
+        with patch.object(self.app_module, "date", FixedDate):
+            resp = self.client.get("/api/overview")
+        self.assertEqual(resp.status_code, 200)
+        data = resp.get_json()
+
+        sched = data["schedule"]
+        self.assertFalse(sched["in_vacation"])
+        self.assertEqual(sched["current_week"], 6)
+        names = [c["course_name"] for c in sched["today_courses"]]
+        self.assertEqual(names, ["真实当前学期数据结构"])
+        self.assertNotIn("错误学期课程", names)
+        # is_current 仍指向默认学期（未被改写），说明总览是按真实日期定位的
+        self.assertEqual(database.get_semester(None, self.db_path)["id"], self.default_sem_id)
+
+    def test_overview_today_schedule_reports_vacation_without_courses(self):
+        FixedDate._fixed = VACATION_DAY
+        with patch.object(self.app_module, "date", FixedDate):
+            resp = self.client.get("/api/overview")
+        self.assertEqual(resp.status_code, 200)
+        data = resp.get_json()
+
+        sched = data["schedule"]
+        self.assertTrue(sched["in_vacation"])
+        self.assertEqual(sched["today_courses"], [])
+        self.assertIsNone(sched["current_week"])
+        self.assertIsNone(sched["next_class"])
+        self.assertIn("假期", sched["countdown_text"])
+        self.assertIn("假期", sched["vacation_notice"])
+
+
+class LuluRealScheduleTests(RealSemesterCase):
+    """噜噜秘密基地「今日课表」：按真实今天所属学期查课，假期温柔提示。"""
+
+    def setUp(self):
+        super().setUp()
+        default_sem_id = database.get_semester(None, self.db_path)["id"]
+        self.add_course(self.sem_a, "真实当前学期数据结构", IN_SEMESTER_DAY.isoweekday())
+        # is_current 默认学期里的同星期课程：修复前噜噜会误报这门课
+        self.add_course(default_sem_id, "错误学期课程", IN_SEMESTER_DAY.isoweekday())
+
+    def test_today_schedule_reply_uses_real_current_semester(self):
+        FixedDatetime._fixed = datetime(2025, 10, 6, 9, 30)
+        with patch.object(lulu_chat, "datetime", FixedDatetime):
+            result = lulu_chat.generate_lulu_reply("今天有什么课？")
+
+        self.assertEqual(result["tag"], "课表联动")
+        self.assertIn("真实当前学期数据结构", result["content"])
+        self.assertNotIn("错误学期课程", result["content"])
+        self.assertIn("2025-10-06", result["content"])
+        self.assertIn("第6周", result["content"])
+
+    def test_today_schedule_reply_is_gentle_during_vacation(self):
+        FixedDatetime._fixed = datetime(2026, 2, 10, 9, 30)
+        with patch.object(lulu_chat, "datetime", FixedDatetime):
+            result = lulu_chat.generate_lulu_reply("今天有什么课？")
+
+        self.assertEqual(result["tag"], "课表联动")
+        self.assertIn("今天是假期", result["content"])
+        self.assertIn("没有安排课程", result["content"])
+        self.assertNotIn("错误学期课程", result["content"])
+        self.assertNotIn("真实当前学期数据结构", result["content"])
+
+
+class QuantRecordImmediateQueryTests(DatabaseCase):
+    """Bug 1 后端验收：新增 / 删除量化记录后必须立即可查，无需刷新。"""
+
+    def setUp(self):
+        super().setUp()
+        self.app_module, self.client = make_app_client()
+        # 量化归档根目录指到临时目录，绝不写真实的 D:\量化
+        database.update_settings({"quant_root_dir": str(self.root / "量化")}, self.db_path)
+
+    def test_added_record_is_immediately_listable_without_any_filter(self):
+        png = b"\x89PNG\r\n\x1a\n"
+        resp = self.client.post(
+            "/api/quant/records",
+            data={
+                "activity_date": "2026-11-25",
+                "activity_name": "搬运仓库",
+                "tag": "志愿搬运",
+                "note": "每人 +2 分",
+                "images": (io.BytesIO(png), "现场.png"),
+            },
+            content_type="multipart/form-data",
+        )
+        self.assertEqual(resp.status_code, 201)
+        payload = resp.get_json()
+        self.assertTrue(payload["ok"])
+        self.assertEqual(payload["saved_images"], 1)
+
+        # 无任何筛选条件下立即可见（对应网页刚进入量化页、无筛选的场景）
+        listing_resp = self.client.get("/api/quant/records")
+        self.assertEqual(listing_resp.status_code, 200)
+        listing = listing_resp.get_json()
+        self.assertIn(payload["id"], [row["id"] for row in listing["items"]])
+        self.assertIn("11月25日搬运仓库", [row["folder_name"] for row in listing["items"]])
+
+        # 关键词与标签筛选同样立即可查
+        by_tag = self.client.get("/api/quant/records?tag=志愿搬运").get_json()
+        self.assertIn(payload["id"], [row["id"] for row in by_tag["items"]])
+        by_keyword = self.client.get("/api/quant/records?keyword=搬运仓库").get_json()
+        self.assertIn(payload["id"], [row["id"] for row in by_keyword["items"]])
+
+        # 数据库层立即可查，本地原图也已真实落盘
+        self.assertIn(
+            payload["id"], [row["id"] for row in database.list_quant_records(db_path=self.db_path)]
+        )
+        archived = Path(payload["folder_path"])
+        self.assertEqual(archived.name, "11月25日搬运仓库")
+        self.assertTrue(archived.is_dir())
+        self.assertTrue((archived / "现场.png").is_file())
+
+    def test_deleted_record_disappears_from_list_immediately(self):
+        folder = self.root / "会议签到"
+        record_id = database.create_quant_record(
+            {
+                "activity_date": "2026-11-26",
+                "activity_name": "会议签到",
+                "tag": "会议签到",
+                "folder_name": folder.name,
+                "folder_path": str(folder),
+                "note": "",
+            },
+            self.db_path,
+        )
+        before = self.client.get("/api/quant/records").get_json()
+        self.assertIn(record_id, [row["id"] for row in before["items"]])
+
+        resp = self.client.delete(f"/api/quant/records/{record_id}")
+        self.assertEqual(resp.status_code, 200)
+
+        after = self.client.get("/api/quant/records").get_json()
+        self.assertNotIn(record_id, [row["id"] for row in after["items"]])
+
+
+class FrontendFixPresenceTests(unittest.TestCase):
+    """网页侧修复点回归：防缓存、请求序号、await 刷新与 real_today=1。"""
+
+    @staticmethod
+    def read(rel_path):
+        return (Path(__file__).resolve().parent.parent / rel_path).read_text(encoding="utf-8")
+
+    def test_api_json_disables_http_cache_and_busts_get_cache(self):
+        core_js = self.read("static/js/core.js")
+        self.assertIn('cache: "no-store"', core_js)
+        self.assertIn("_t=${Date.now()}", core_js)
+
+    def test_quant_gallery_guards_races_and_awaits_refresh(self):
+        leader_js = self.read("static/js/modules/leader.js")
+        self.assertIn("quantGallerySeq", leader_js)
+        self.assertIn("seq !== quantGallerySeq", leader_js)
+        self.assertIn("await loadQuantGallery()", leader_js)
+        self.assertIn("focusQuantRecord", leader_js)
+        self.assertIn('state.quantTag = ""', leader_js)
+
+    def test_schedule_back_to_this_week_requests_real_today(self):
+        life_js = self.read("static/js/modules/life.js")
+        self.assertIn('params.set("real_today", "1")', life_js)
+        self.assertIn("loadSchedule(null, null, true)", life_js)
 
 
 if __name__ == "__main__":

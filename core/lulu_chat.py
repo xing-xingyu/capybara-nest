@@ -25,10 +25,11 @@ from core.database import (
     list_run_checkins,
     list_students,
     list_study_checkins,
+    resolve_real_current_semester,
     update_settings,
 )
 from core.homework_utils import build_homework_status
-from core.schedule_utils import get_today_schedule_summary
+from core.schedule_utils import format_vacation_notice, get_today_schedule_summary
 
 # 真实 3D 噜噜表情资源映射字典
 LULU_STICKERS = {
@@ -303,15 +304,31 @@ def generate_lulu_reply(user_text: str) -> Dict[str, str]:
 
     # 2. 联动本地课表（今天/明天上什么课）
     if any(k in msg for k in ("课表", "什么课", "上课", "下节课", "教室", "作息")):
-        courses = list_courses()
         is_tomorrow = "明天" in msg
-        target_dt = datetime.now() + timedelta(days=1) if is_tomorrow else datetime.now()
+        day_label = "明天" if is_tomorrow else "今天"
+        now_dt = datetime.now()
+        target_day = now_dt.date() + (timedelta(days=1) if is_tomorrow else timedelta(days=0))
+        query_dt = datetime(
+            target_day.year, target_day.month, target_day.day, now_dt.hour, now_dt.minute, now_dt.second
+        )
+
+        # 统一按真实今天（或明天）所属学期的真实 start_date / total_weeks 查课，
+        # 绝不使用可能被历史学期浏览改写的 is_current，也绝不上错学期的课
+        resolved = resolve_real_current_semester(today=target_day)
+        if resolved["in_vacation"]:
+            notice = format_vacation_notice(resolved["nearest_semester"])
+            if is_tomorrow:
+                notice = notice.replace("今天是假期", "明天是假期", 1)
+                notice = f"明天（{target_day.strftime('%Y-%m-%d')}）" + notice
+            return {"content": notice, "sticker": LULU_STICKERS["bag"], "tag": "课表联动"}
+
+        sem = resolved["semester"]
+        courses = list_courses(sem["id"])
         summary = get_today_schedule_summary(
             courses,
-            semester_start_str=settings.get("semester_start_date"),
-            now_dt=target_dt,
+            semester_start_str=sem.get("start_date"),
+            now_dt=query_dt,
         )
-        day_label = "明天" if is_tomorrow else "今天"
         t_courses = summary["today_courses"]
         if not t_courses:
             reply = (

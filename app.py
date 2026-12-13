@@ -97,6 +97,7 @@ from core.database import (
     list_students,
     list_study_checkins,
     replace_all_students,
+    resolve_real_current_semester,
     set_current_semester,
     update_course,
     update_expense,
@@ -128,6 +129,7 @@ from core.gpa_engine import (
     parse_single_semester_files,
     simulate_personal_gpa,
 )
+from core import arcade_hub, fruit_game
 from core.lulu_chat import (
     LULU_STICKERS,
     bump_intimacy,
@@ -150,7 +152,9 @@ from core.roster_utils import (
     load_roster_from_file,
 )
 from core.schedule_utils import (
+    build_vacation_today_summary,
     build_week_schedule,
+    format_vacation_notice,
     get_current_week,
     get_today_schedule_summary,
     parse_semester_start,
@@ -213,14 +217,24 @@ def api_system_shutdown():
 def api_overview():
     """汇总首页水豚总览仪表盘所需全部核心指标。"""
     settings = get_all_settings()
-    today_str = date.today().strftime("%Y-%m-%d")
+    today = date.today()
+    today_str = today.strftime("%Y-%m-%d")
     current_month = today_str[:7]
 
-    active_sem = get_semester()
-    courses = list_courses(active_sem["id"])
-    today_schedule = get_today_schedule_summary(
-        courses, semester_start_str=active_sem.get("start_date")
-    )
+    # 今日课表与上课倒计时统一按真实日期定位真实当前学期，
+    # 不再读取可能被课表页「切换/浏览历史学期」改写的 is_current，避免串学期显示旧课。
+    resolved = resolve_real_current_semester(today=today)
+    if resolved["in_vacation"]:
+        today_schedule = build_vacation_today_summary(today, resolved["nearest_semester"])
+    else:
+        active_sem = resolved["semester"]
+        courses = list_courses(active_sem["id"])
+        now_dt = datetime.combine(today, datetime.now().time())
+        today_schedule = get_today_schedule_summary(
+            courses, semester_start_str=active_sem.get("start_date"), now_dt=now_dt
+        )
+        today_schedule["in_vacation"] = False
+        today_schedule["vacation_notice"] = ""
 
     expenses = list_expenses()
     budget = _safe_float(settings.get("monthly_budget", 1500.0), 1500.0)
@@ -604,17 +618,44 @@ def api_delete_semester(semester_id: int):
 
 @api_bp.route("/schedule", methods=["GET"])
 def api_get_schedule():
-    """获取指定学期与教学周的 7×11 周课表、今日课程倒计时及自动夏/冬作息时间。"""
-    sem_id_arg = _safe_int(request.args.get("semester_id"), 0)
-    sem = get_semester(sem_id_arg if sem_id_arg > 0 else None)
-    start_str = sem.get("start_date", "2026-09-07")
-    total_weeks = max(1, min(25, _safe_int(sem.get("total_weeks"), 18)))
-    start_date = parse_semester_start(start_str)
-    current_week = get_current_week(date.today(), start_date, total_weeks=total_weeks)
-
-    week_num = _safe_int(request.args.get("week"), current_week)
-    week_num = max(1, min(total_weeks, week_num))
+    """
+    获取指定学期与教学周的 7×11 周课表、今日课程倒计时及自动夏/冬作息时间。
+    支持 real_today=1（「回到本周」按钮）：严格调用 resolve_real_current_semester()，
+    按真实日期定位真实当前学期与真实当前周，不盲从被浏览历史学期改写过的 is_current；
+    若真实今天处于寒暑假 / 非教学周，则停靠到距离今天最近的学期并返回 in_vacation 与 vacation_notice。
+    """
+    today = date.today()
+    now_dt = datetime.combine(today, datetime.now().time())
+    real_today = request.args.get("real_today", "").strip().lower() in ("1", "true", "yes")
     season_override = request.args.get("season", "auto")
+
+    # 统一按真实日期解析当前学期（只看真实区间，绝不读取可能被历史浏览污染的 is_current）
+    resolved = resolve_real_current_semester(today=today)
+    in_vacation = bool(resolved["in_vacation"])
+    real_week = resolved["real_week"]
+    nearest_sem = resolved["nearest_semester"]
+    vacation_notice = format_vacation_notice(nearest_sem) if in_vacation else ""
+
+    if real_today:
+        # 回到本周：真实当前学期优先；假期时课表停靠到最近学期
+        sem = resolved["semester"] or nearest_sem or get_semester(None)
+        start_str = sem.get("start_date", "2026-09-07")
+        total_weeks = max(1, min(25, _safe_int(sem.get("total_weeks"), 18)))
+        start_date = parse_semester_start(start_str)
+        current_week = (
+            real_week if not in_vacation else get_current_week(today, start_date, total_weeks=total_weeks)
+        )
+        week_num = max(1, min(total_weeks, current_week))
+    else:
+        # 浏览指定学期：沿用被浏览学期自身的开学日与总周数计算展示周次
+        sem_id_arg = _safe_int(request.args.get("semester_id"), 0)
+        sem = get_semester(sem_id_arg if sem_id_arg > 0 else None)
+        start_str = sem.get("start_date", "2026-09-07")
+        total_weeks = max(1, min(25, _safe_int(sem.get("total_weeks"), 18)))
+        start_date = parse_semester_start(start_str)
+        current_week = get_current_week(today, start_date, total_weeks=total_weeks)
+        week_num = _safe_int(request.args.get("week"), current_week)
+        week_num = max(1, min(total_weeks, week_num))
 
     courses = list_courses(sem["id"])
     week_data = build_week_schedule(
@@ -624,7 +665,12 @@ def api_get_schedule():
         season_override=season_override if season_override in ("summer", "winter") else None,
         total_weeks=total_weeks,
     )
-    today_summary = get_today_schedule_summary(courses, semester_start_str=start_str)
+    if in_vacation and real_today:
+        today_summary = build_vacation_today_summary(today, nearest_sem)
+    else:
+        today_summary = get_today_schedule_summary(courses, semester_start_str=start_str, now_dt=now_dt)
+        today_summary["in_vacation"] = False
+        today_summary["vacation_notice"] = ""
 
     return jsonify(
         {
@@ -635,6 +681,11 @@ def api_get_schedule():
             "week_data": week_data,
             "today_summary": today_summary,
             "all_courses": courses,
+            "real_today": real_today,
+            "in_vacation": in_vacation,
+            "vacation_notice": vacation_notice,
+            "real_week": real_week,
+            "nearest_semester": nearest_sem,
         }
     )
 
@@ -1150,6 +1201,97 @@ def api_lulu_action(action_name: str):
 
 
 # ==============================================================================
+# 6.1 合成大橘子：状态 / 结算 / 装扮商店
+# ==============================================================================
+
+@api_bp.route("/game/fruit/state", methods=["GET"])
+def api_fruit_game_state():
+    """读取合成大橘子全局档案、最近 10 局与装扮商店状态。"""
+    try:
+        return jsonify(fruit_game.get_state())
+    except Exception as exc:  # noqa: BLE001 - 统一转为 JSON 错误，避免前端拿到 HTML
+        logger.exception("读取合成大橘子状态失败: %s", exc)
+        return jsonify({"ok": False, "error": "读取合成大橘子数据失败，请稍后重试"}), 500
+
+
+@api_bp.route("/game/fruit/finish", methods=["POST"])
+def api_fruit_game_finish():
+    """结算一局合成大橘子：发橘子币、加噜噜亲密度、刷新最高纪录。"""
+    payload = request.get_json(silent=True)
+    try:
+        return jsonify(fruit_game.finish_game(payload))
+    except ValueError as exc:
+        return jsonify({"ok": False, "error": str(exc)}), 400
+    except Exception as exc:  # noqa: BLE001
+        logger.exception("结算合成大橘子失败: %s", exc)
+        return jsonify({"ok": False, "error": "结算失败，请稍后重试"}), 500
+
+
+@api_bp.route("/game/fruit/accessory/buy", methods=["POST"])
+def api_fruit_game_accessory_buy():
+    """购买并解锁一件噜噜装扮。"""
+    payload = request.get_json(silent=True)
+    if not isinstance(payload, dict):
+        return jsonify({"ok": False, "error": "请求体必须是 JSON 对象"}), 400
+    try:
+        return jsonify(fruit_game.buy_accessory(payload.get("accessory_id")))
+    except ValueError as exc:
+        return jsonify({"ok": False, "error": str(exc)}), 400
+    except Exception as exc:  # noqa: BLE001
+        logger.exception("购买合成大橘子装扮失败: %s", exc)
+        return jsonify({"ok": False, "error": "购买失败，请稍后重试"}), 500
+
+
+@api_bp.route("/game/fruit/accessory/equip", methods=["POST"])
+def api_fruit_game_accessory_equip():
+    """穿戴或卸下已解锁的噜噜装扮。"""
+    payload = request.get_json(silent=True)
+    if not isinstance(payload, dict):
+        return jsonify({"ok": False, "error": "请求体必须是 JSON 对象"}), 400
+    try:
+        return jsonify(fruit_game.equip_accessory(payload.get("accessory_id")))
+    except ValueError as exc:
+        return jsonify({"ok": False, "error": str(exc)}), 400
+    except Exception as exc:  # noqa: BLE001
+        logger.exception("穿戴合成大橘子装扮失败: %s", exc)
+        return jsonify({"ok": False, "error": "穿戴失败，请稍后重试"}), 500
+
+
+# ==============================================================================
+# 6.2 水豚游乐场：多游戏汇总 / 计分与噜噜奖励联动
+# ==============================================================================
+
+@api_bp.route("/arcade/summary", methods=["GET"])
+def api_arcade_summary():
+    """读取水豚游乐场全部小游戏的最高分与游玩次数汇总。"""
+    try:
+        return jsonify(arcade_hub.get_arcade_summary())
+    except Exception as exc:  # noqa: BLE001
+        logger.exception("读取水豚游乐场汇总失败: %s", exc)
+        return jsonify({"ok": False, "error": "读取游乐场数据失败，请稍后重试"}), 500
+
+
+@api_bp.route("/arcade/score", methods=["POST"])
+def api_arcade_score():
+    """记录一局游乐场小游戏得分并发放噜噜亲密度/小橘子奖励。"""
+    payload = request.get_json(silent=True)
+    if not isinstance(payload, dict):
+        return jsonify({"ok": False, "error": "请求体必须是 JSON 对象"}), 400
+    try:
+        result = arcade_hub.record_arcade_score(
+            payload.get("game_id"),
+            payload.get("score"),
+            meta=payload.get("meta"),
+        )
+        return jsonify({"ok": True, "data": result})
+    except ValueError as exc:
+        return jsonify({"ok": False, "error": str(exc)}), 400
+    except Exception as exc:  # noqa: BLE001
+        logger.exception("记录游乐场得分失败: %s", exc)
+        return jsonify({"ok": False, "error": "记录成绩失败，请稍后重试"}), 500
+
+
+# ==============================================================================
 # 7. Phase 2：学委作业收缴归档 / 文体部量化条照片墙 / 树洞日记 / 学期战报 / 备份恢复
 # ==============================================================================
 
@@ -1491,6 +1633,8 @@ def create_app() -> Flask:
         static_folder=os.path.join(RESOURCE_DIR, "static"),
     )
     app.config["JSON_AS_ASCII"] = False
+    app.config["TEMPLATES_AUTO_RELOAD"] = True
+    app.config["SEND_FILE_MAX_AGE_DEFAULT"] = 0
     app.config["MAX_CONTENT_LENGTH"] = 120 * 1024 * 1024  # 单次上传上限 120MB（支持批量作业与原图归档）
 
     app.register_blueprint(api_bp)

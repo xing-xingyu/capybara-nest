@@ -1,7 +1,7 @@
-/* 学业与点名模块：班级点名册 / 随机点名抽取器 / 高校三步综测智算中心 / 个人 GPA 模拟器 */
+/* 学业与点名模块：25软工二班点名册 / 随机点名抽取器 / 洛师三步综测智算中心 / 个人 GPA 模拟器 */
 "use strict";
 
-// ==================== 5. 学委 · 班级点名册 ====================
+// ==================== 5. 学委 · 25级软件工程二班点名册 ====================
 
 async function loadRoster() {
   try {
@@ -22,7 +22,7 @@ async function loadRoster() {
       return;
     }
 
-    // 后端已严格按学号从小到大排序，且不含宿舍号
+    // 后端已严格按学号从小到大排序（251164077 -> 251164152），且不含宿舍号
     tbody.innerHTML = rows
       .map(
         (s, idx) => `
@@ -298,7 +298,7 @@ function renderSingleRankTable() {
 
 async function exportSingleXlsx() {
   if (!state.singleLastResult) return showToast("请先完成单学期计算");
-  const className = state.settings.class_name || "软件工程示例班";
+  const className = state.settings.class_name || "25级软件工程二班";
   const semLabel = "单学期综测";
   const useQuant = state.singleHasQuant && $("singleUseQuantChk").checked;
   setLoading(true, "正在生成洛师标准多 Sheet 公式美化 Excel...");
@@ -491,7 +491,7 @@ function renderAnnualRankTable() {
 
 async function exportAnnualXlsx() {
   if (!state.annualLastResult) return showToast("请先完成学年综测计算");
-  const className = state.settings.class_name || "软件工程示例班";
+  const className = state.settings.class_name || "25级软件工程二班";
   setLoading(true, "正在生成学年综测美化 Excel（补考通过单元格自动标黄）...");
   try {
     const res = await fetch("/api/gpa/export-annual-xlsx", {
@@ -525,7 +525,7 @@ async function exportAnnualXlsx() {
 
 function openDocxExportModal(mode) {
   state.docxPendingMode = mode;
-  const className = state.settings.class_name || "软件工程示例班";
+  const className = state.settings.class_name || "25级软件工程二班";
   $("docxClassInput").value = className;
   if (mode === "annual") {
     $("docxModalBadge").textContent = "学年版 · 量化列留空";
@@ -540,14 +540,14 @@ function openDocxExportModal(mode) {
 async function submitDocxExport(e) {
   e.preventDefault();
   const mode = state.docxPendingMode || "semester";
-  const className = $("docxClassInput").value.trim() || state.settings.class_name || "软件工程示例班";
+  const className = $("docxClassInput").value.trim() || "25级软件工程二班";
   const body = {
     mode,
     college_name: $("docxCollegeInput").value.trim() || "信息技术学院",
     term_title: $("docxTermInput").value.trim(),
     class_name: className,
-    monitor_name: $("docxMonitorInput").value.trim() || "示例班长",
-    leader_name: $("docxLeaderInput").value.trim() || "示例学委",
+    monitor_name: $("docxMonitorInput").value.trim() || "王耀鹏",
+    leader_name: $("docxLeaderInput").value.trim() || "韩翔宇",
   };
   if (mode === "annual") {
     body.s1 = state.annualS1Data;

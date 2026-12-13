@@ -19,6 +19,7 @@ from core.config import (
     SEMESTER_NAME,
     ensure_directories,
 )
+from core.schedule_utils import resolve_real_current_semester as _resolve_real_current_semester
 
 
 def get_connection(db_path: str = DB_PATH) -> sqlite3.Connection:
@@ -241,6 +242,67 @@ def init_db(db_path: str = DB_PATH) -> None:
                 created_at TEXT NOT NULL
             )
             """
+        )
+
+        # 11. 合成大橘子对局记录表（幂等新增，不影响任何老表）
+        cur.execute(
+            """
+            CREATE TABLE IF NOT EXISTS fruit_game_records (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                game_id TEXT UNIQUE,             -- 前端生成的幂等对局 ID（旧库可能为空）
+                score INTEGER NOT NULL,
+                max_tier INTEGER NOT NULL,
+                merge_count INTEGER NOT NULL,
+                max_combo INTEGER NOT NULL,
+                duration_sec INTEGER NOT NULL,
+                coins_awarded INTEGER NOT NULL,
+                intimacy_awarded INTEGER NOT NULL,
+                is_record INTEGER NOT NULL DEFAULT 0,
+                created_at TEXT NOT NULL
+            )
+            """
+        )
+        # 兼容旧版/半成品数据库：老表缺少 game_id 列时自动补齐
+        fruit_record_cols = {
+            row["name"] for row in cur.execute("PRAGMA table_info(fruit_game_records)").fetchall()
+        }
+        if "game_id" not in fruit_record_cols:
+            cur.execute("ALTER TABLE fruit_game_records ADD COLUMN game_id TEXT")
+        cur.execute(
+            "CREATE INDEX IF NOT EXISTS idx_fruit_records_created "
+            "ON fruit_game_records(created_at)"
+        )
+        try:
+            cur.execute(
+                "CREATE UNIQUE INDEX IF NOT EXISTS idx_fruit_records_game_id "
+                "ON fruit_game_records(game_id)"
+            )
+        except sqlite3.DatabaseError:
+            # 老库若已有重复 game_id，退化为业务层查重，不阻断启动
+            pass
+
+        # 12. 合成大橘子全局档案表（单行，id 固定为 1）
+        cur.execute(
+            """
+            CREATE TABLE IF NOT EXISTS fruit_game_profile (
+                id INTEGER PRIMARY KEY CHECK (id = 1),
+                best_score INTEGER NOT NULL DEFAULT 0,
+                best_tier INTEGER NOT NULL DEFAULT 0,
+                total_games INTEGER NOT NULL DEFAULT 0,
+                total_merges INTEGER NOT NULL DEFAULT 0,
+                coins INTEGER NOT NULL DEFAULT 0,
+                unlocked_accessories TEXT NOT NULL DEFAULT '',
+                equipped_accessory TEXT NOT NULL DEFAULT '',
+                updated_at TEXT NOT NULL
+            )
+            """
+        )
+        cur.execute(
+            "INSERT OR IGNORE INTO fruit_game_profile "
+            "(id, best_score, best_tier, total_games, total_merges, coins, "
+            "unlocked_accessories, equipped_accessory, updated_at) "
+            "VALUES (1, 0, 0, 0, 0, 0, '', '', ?)",
+            (datetime.now().isoformat(timespec="seconds"),),
         )
 
         default_settings = {
@@ -634,6 +696,20 @@ def delete_semester(semester_id: int, db_path: str = DB_PATH) -> bool:
     conn.commit()
     conn.close()
     return changed
+
+
+def resolve_real_current_semester(
+    today: Optional[Any] = None,
+    db_path: str = DB_PATH,
+) -> Dict[str, Any]:
+    """
+    统一的真实日期学期解析入口（数据库版）：
+    读取全部学期，严格按真实自然日区间 [start_date, start_date + total_weeks*7) 匹配，
+    不读取会被「浏览历史学期」污染的 is_current 标记。
+    命中返回 semester/real_week/in_vacation=False；假期返回 semester=None、in_vacation=True
+    与距离今天最近的 nearest_semester（供课表停靠浏览）。
+    """
+    return _resolve_real_current_semester(today=today, semesters=list_semesters(db_path), db_path=db_path)
 
 
 def list_courses(semester_id: Optional[int] = None, db_path: str = DB_PATH) -> List[Dict[str, Any]]:

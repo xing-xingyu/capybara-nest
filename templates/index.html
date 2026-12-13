@@ -37,66 +37,127 @@
         <img class="brand-photo" src="{{ url_for('static', filename='img/lulu/lulu3d_03_laugh.jpg') }}" alt="水豚噜噜" />
         <div class="brand-info">
           <div class="brand-name">水豚小窝 <span id="timeGreetChip" class="time-greet-chip">♨️</span></div>
-          <div class="brand-sub" id="sidebarSubText">软件工程示例班 · 学委空间</div>
+          <div class="brand-sub" id="sidebarSubText">25级软件工程二班 · 学委空间</div>
         </div>
       </div>
 
       <nav class="nav-list" aria-label="功能导航">
-        <div class="nav-group-label">个人生活</div>
-        <button class="nav-item active" data-page="overview" type="button">
-          <span class="nav-icon">🏠</span>
-          <span class="nav-label">水豚总览</span>
-        </button>
-        <button class="nav-item" data-page="expenses" type="button">
-          <span class="nav-icon">💳</span>
-          <span class="nav-label">消费账单 &amp; OCR</span>
-        </button>
-        <button class="nav-item" data-page="checkins" type="button">
-          <span class="nav-icon">🏃</span>
-          <span class="nav-label">学习与跑步打卡</span>
-        </button>
-        <button class="nav-item" data-page="schedule" type="button">
-          <span class="nav-icon">📅</span>
-          <span class="nav-label">多学期课表</span>
-        </button>
+        <div class="nav-collapsible is-open has-active" id="navGroupLife" data-group="life" data-default-open="1">
+          <button class="nav-collapse-toggle" id="navToggleLife" type="button" aria-expanded="true" aria-controls="navItemsLife">
+            <span class="nav-collapse-left">
+              <span class="nav-icon">🏠</span>
+              <span class="nav-label">个人生活</span>
+              <span class="nav-count-pill">6</span>
+            </span>
+            <span class="nav-chevron" aria-hidden="true">▾</span>
+          </button>
+          <div class="nav-collapse-body" id="navItemsLife">
+            <div class="nav-collapse-inner">
+              <button class="nav-item nav-sub-item active" data-page="overview" type="button">
+                <span class="nav-icon">🏠</span>
+                <span class="nav-label">水豚总览</span>
+              </button>
+              <button class="nav-item nav-sub-item" data-page="expenses" type="button">
+                <span class="nav-icon">💳</span>
+                <span class="nav-label">消费账单 &amp; OCR</span>
+              </button>
+              <button class="nav-item nav-sub-item" data-page="checkins" type="button">
+                <span class="nav-icon">🏃</span>
+                <span class="nav-label">学习与跑步打卡</span>
+              </button>
+              <button class="nav-item nav-sub-item" data-page="schedule" type="button">
+                <span class="nav-icon">📅</span>
+                <span class="nav-label">多学期课表</span>
+              </button>
+              <button class="nav-item nav-sub-item" data-page="cet4" type="button">
+                <span class="nav-icon">📚</span>
+                <span class="nav-label">英语四级冲刺</span>
+              </button>
+              <button class="nav-item nav-sub-item" data-page="devtools" type="button">
+                <span class="nav-icon">🧰</span>
+                <span class="nav-label">软工开发工具箱</span>
+              </button>
+            </div>
+          </div>
+        </div>
 
-        <div class="nav-group-label">学委与部长</div>
-        <button class="nav-item" data-page="roster" type="button">
-          <span class="nav-icon">📋</span>
-          <span class="nav-label">班级点名册</span>
-        </button>
-        <button class="nav-item" data-page="gpa" type="button">
-          <span class="nav-icon">🎓</span>
-          <span class="nav-label">绩点与综测智算</span>
-        </button>
-        <button class="nav-item" data-page="homework" type="button">
-          <span class="nav-icon">📝</span>
-          <span class="nav-label">作业收缴与查漏</span>
-        </button>
-        <button class="nav-item" data-page="quant" type="button">
-          <span class="nav-icon">🏅</span>
-          <span class="nav-label">量化条照片墙</span>
-        </button>
+        <div class="nav-collapsible" id="navGroupLeader" data-group="leader" data-default-open="0">
+          <button class="nav-collapse-toggle" id="navToggleLeader" type="button" aria-expanded="false" aria-controls="navItemsLeader">
+            <span class="nav-collapse-left">
+              <span class="nav-icon">🎓</span>
+              <span class="nav-label">学委与部长</span>
+              <span class="nav-count-pill">4</span>
+            </span>
+            <span class="nav-chevron" aria-hidden="true">▾</span>
+          </button>
+          <div class="nav-collapse-body" id="navItemsLeader">
+            <div class="nav-collapse-inner">
+              <button class="nav-item nav-sub-item" data-page="roster" type="button">
+                <span class="nav-icon">📋</span>
+                <span class="nav-label">25软工二班点名册</span>
+              </button>
+              <button class="nav-item nav-sub-item" data-page="gpa" type="button">
+                <span class="nav-icon">🎓</span>
+                <span class="nav-label">绩点与综测智算</span>
+              </button>
+              <button class="nav-item nav-sub-item" data-page="homework" type="button">
+                <span class="nav-icon">📝</span>
+                <span class="nav-label">作业收缴与查漏</span>
+              </button>
+              <button class="nav-item nav-sub-item" data-page="quant" type="button">
+                <span class="nav-icon">🏅</span>
+                <span class="nav-label">量化条照片墙</span>
+              </button>
+            </div>
+          </div>
+        </div>
 
-        <div class="nav-group-label">秘密基地</div>
-        <button class="nav-item" data-page="secret" type="button">
-          <span class="nav-icon">♨️</span>
-          <span class="nav-label">噜噜秘密基地</span>
-        </button>
-        <button class="nav-item" data-page="report" type="button">
-          <span class="nav-icon">🏆</span>
-          <span class="nav-label">学期成长战报</span>
+        <div class="nav-collapsible" id="navGroupSecret" data-group="secret" data-default-open="0">
+          <button class="nav-collapse-toggle" id="navToggleSecret" type="button" aria-expanded="false" aria-controls="navItemsSecret">
+            <span class="nav-collapse-left">
+              <span class="nav-icon">♨️</span>
+              <span class="nav-label">秘密基地</span>
+              <span class="nav-count-pill">3</span>
+            </span>
+            <span class="nav-chevron" aria-hidden="true">▾</span>
+          </button>
+          <div class="nav-collapse-body" id="navItemsSecret">
+            <div class="nav-collapse-inner">
+              <button class="nav-item nav-sub-item" data-page="secret" type="button">
+                <span class="nav-icon">♨️</span>
+                <span class="nav-label">噜噜秘密基地</span>
+              </button>
+              <button class="nav-item nav-sub-item" data-page="badges" type="button">
+                <span class="nav-icon">🏅</span>
+                <span class="nav-label">成就徽章墙</span>
+              </button>
+              <button class="nav-item nav-sub-item" data-page="report" type="button">
+                <span class="nav-icon">🏆</span>
+                <span class="nav-label">学期成长战报</span>
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <button class="nav-item nav-arcade-entry" data-page="game" type="button">
+          <span class="nav-icon">🎮</span>
+          <span class="nav-label">水豚游乐场</span>
+          <span class="nav-count-pill nav-pill-accent">10款</span>
         </button>
       </nav>
 
-      <!-- 真实 3D 水豚噜噜互动小宠挂件 -->
-      <section class="lulu-pet-card" id="luluPetCard" title="点我戳一戳噜噜，切换不同 3D 表情~">
+      <!-- 真实 3D 水豚噜噜互动小宠挂件（含亲密度情绪状态与想念提醒） -->
+      <section class="lulu-pet-card" id="luluPetCard" data-mood="shy" role="button" tabindex="0" aria-label="戳一戳噜噜，切换表情" title="点我戳一戳噜噜，切换不同 3D 表情~">
         <div class="pet-photo-wrap">
           <img id="petLuluImg" class="pet-photo" src="{{ url_for('static', filename='img/lulu/lulu3d_13_xiaonie03.gif') }}" alt="3D水豚噜噜" />
-          <span class="pet-live-dot"></span>
+          <div class="lulu-acc-layer" id="petAccLayer" aria-hidden="true"></div>
+          <span class="pet-live-dot" id="petLiveDot"></span>
+        </div>
+        <div class="pet-mood-row">
+          <span class="pet-mood-badge mood-shy" id="petMoodBadge" aria-live="polite">🌸 今天噜噜：有点害羞</span>
         </div>
         <div class="pet-title-row">
-          <strong>噜噜陪伴中</strong>
+          <strong id="petTitleText">噜噜陪伴中</strong>
           <span class="pet-poke-tag" id="petPokeCount">戳一戳 ✨</span>
         </div>
         <p class="pet-bubble" id="petBubbleText">头顶小橘子待命！今天也要自律又开心呀 🍊</p>
@@ -136,7 +197,7 @@
               <span class="pill pill-soft" id="ovSeasonBadge">❄️ 冬季作息</span>
               <span class="pill pill-soft" id="ovDateBadge">2026-12-07 周一</span>
             </div>
-            <h1 class="hero-title" id="ovGreeting">欢迎回到水豚小窝，小宇 ✨</h1>
+            <h1 class="hero-title" id="ovGreeting">欢迎回到水豚小窝，韩翔宇 ✨</h1>
             <p class="hero-quote" id="ovQuote">泡完暖暖的温泉，头顶小橘子也要元气满满地学习呀 🦫🍊</p>
             <div class="hero-actions">
               <button class="btn btn-primary" data-jump="expenses" data-open-ocr="1" type="button">📸 截图自动记账</button>
@@ -148,6 +209,45 @@
             <img id="heroLuluImg" src="{{ url_for('static', filename='img/lulu/lulu3d_07_balloon.jpg') }}" alt="噜噜" />
           </div>
         </div>
+
+        <!-- 每日一句治愈语录卡片（纯前端：日期稳定轮换 + 换一句 + localStorage 收藏） -->
+        <section id="dailyQuoteCard" class="card daily-quote-card" aria-label="今日一句治愈语录">
+          <div class="daily-quote-decor" aria-hidden="true">🍊</div>
+          <div class="daily-quote-head">
+            <div class="daily-quote-title-group">
+              <span class="daily-quote-heading">✨ 今日一句</span>
+              <span id="dailyQuoteCat" class="daily-quote-cat cat-capy">🦫 水豚哲学</span>
+              <span id="dailyQuoteModeTag" class="daily-quote-mode">今日默认</span>
+            </div>
+            <div class="daily-quote-actions">
+              <button id="dailyQuoteFav" class="btn-mini daily-quote-fav-btn" type="button" aria-pressed="false" title="收藏这条治愈语录">
+                <span class="fav-heart" aria-hidden="true">🤍</span>
+                <span class="fav-label">收藏</span>
+              </button>
+              <button id="dailyQuoteRefresh" class="btn-mini daily-quote-refresh-btn" type="button" title="随机换一句治愈语录">
+                <span class="refresh-icon" aria-hidden="true">🔄</span>
+                <span>换一句</span>
+              </button>
+            </div>
+          </div>
+
+          <blockquote id="dailyQuoteText" class="daily-quote-text">正在泡温泉挑选今日语录中...</blockquote>
+
+          <div class="daily-quote-foot">
+            <span class="daily-quote-hint">🦫 每日按日期自动更新 · 刷新页面回到今日默认句</span>
+            <button id="dailyQuoteFavCount" class="daily-quote-fav-count" type="button" aria-expanded="false" aria-controls="dailyQuoteFavPanel" title="点击展开或收起已收藏语录">
+              ❤️ 已收藏 0 句
+            </button>
+          </div>
+
+          <div id="dailyQuoteFavPanel" class="daily-quote-fav-panel" hidden>
+            <div class="daily-quote-fav-panel-head">
+              <span>💛 我的语录收藏夹</span>
+              <span class="muted-text" style="font-size:11.5px;">点击句子即可展示在卡片上</span>
+            </div>
+            <div id="dailyQuoteFavList" class="daily-quote-fav-list"></div>
+          </div>
+        </section>
 
         <!-- 四张核心指标卡片 -->
         <div class="kpi-grid">
@@ -242,7 +342,7 @@
 
           <section class="card">
             <div class="section-head">
-              <h2>🔎 学委速查 · 班级点名册</h2>
+              <h2>🔎 学委速查 · 25软工二班</h2>
               <span class="pill pill-soft" id="ovRosterStats">共 76 人</span>
             </div>
             <div class="quick-search-bar">
@@ -498,7 +598,7 @@
               </div>
               <form id="runForm" class="form-grid">
                 <label>跑步日期 <input type="date" id="runDate" required /></label>
-                <label>跑步地点 <input type="text" id="runLocation" value="校园田径场" /></label>
+                <label>跑步地点 <input type="text" id="runLocation" value="伊滨校区西田径场" /></label>
                 <label>跑步距离（公里） <input type="number" id="runDistance" step="0.01" min="0.1" max="100" placeholder="如 3.5" required /></label>
                 <label>跑步时长（分钟） <input type="number" id="runDuration" step="0.1" min="1" max="300" placeholder="如 19.5" required /></label>
                 <label class="full-span">跑步心得 / 备注 <input type="text" id="runNote" placeholder="如：配速稳住了，晚风超舒服~" /></label>
@@ -595,13 +695,13 @@
       </section>
 
       <!-- ========================================================
-           页面 5：学习委员 · 班级点名册（学号升序、不含宿舍号）
+           页面 5：学习委员 · 25级软件工程二班点名册（学号升序、不含宿舍号）
            ======================================================== -->
       <section id="page-roster" class="page">
         <div class="page-header">
           <div>
-            <h1>📋 班级点名册</h1>
-            <p class="page-desc">严格按照学号从小到大自动排序，不含宿舍号，支持秒查、一键复制与脱敏演示模式</p>
+            <h1>📋 25级软件工程二班点名册</h1>
+            <p class="page-desc">严格按照学号从小到大排序（251164077 → 251164152），不含宿舍号，支持秒查与一键复制</p>
           </div>
           <div class="header-tools">
             <input id="rosterFileInput" type="file" accept=".csv,.xlsx,.xlsm" hidden />
@@ -1051,7 +1151,7 @@
         <div class="page-header">
           <div>
             <h1>📝 学委作业一键收缴与归档查漏</h1>
-            <p class="page-desc">多文件拖入自动匹配班级点名册，支持规范重命名、学号升序查漏、一键复制催交通知与打包整班 ZIP</p>
+            <p class="page-desc">多文件拖入自动匹配 25 软工二班 76 人名单，支持规范重命名、学号升序查漏、一键复制催交通知与打包整班 ZIP</p>
           </div>
           <div class="header-tools">
             <span class="pill pill-soft" id="hwRootDirPill" title="当前作业归档根目录">📂 D:\学委作业</span>
@@ -1159,7 +1259,7 @@
           </div>
 
           <div id="hwTab-unmatched" class="hw-tab-pane">
-            <p class="muted-text" style="margin-bottom:10px;">以下文件未能从文件名中识别出班级学号或姓名（已安全保留原名存入归档文件夹）：</p>
+            <p class="muted-text" style="margin-bottom:10px;">以下文件未能从文件名中识别出 25 软工二班学号或姓名（已安全保留原名存入归档文件夹）：</p>
             <div class="table-wrap">
               <table class="data-table compact-table">
                 <thead>
@@ -1216,12 +1316,12 @@
       </section>
 
       <!-- ========================================================
-           页面 6：水豚噜噜秘密基地（纯离线聊天室 + 心情树洞日记）
+           页面 6：宇诺与噜噜的秘密基地（纯离线聊天室 + 心情树洞日记）
            ======================================================== -->
       <section id="page-secret" class="page">
         <div class="page-header">
           <div>
-            <h1>♨️ 水豚噜噜秘密基地</h1>
+            <h1>♨️ 宇诺与噜噜的秘密基地</h1>
             <p class="page-desc">100% 纯离线水豚温泉小窝：实时联动课表、消费、打卡、作业未交与量化活动，还有专属心情树洞日记</p>
           </div>
           <div class="header-tools">
@@ -1258,10 +1358,14 @@
             <div class="stack-col">
               <section class="card secret-profile-card">
                 <div class="secret-avatar-row">
-                  <img id="secretLuluImg" class="secret-avatar" src="{{ url_for('static', filename='img/lulu/lulu3d_02_shy.jpg') }}" alt="秘密基地噜噜" />
+                  <div class="secret-avatar-wrap">
+                    <img id="secretLuluImg" class="secret-avatar" src="{{ url_for('static', filename='img/lulu/lulu3d_02_shy.jpg') }}" alt="秘密基地噜噜" />
+                    <div class="lulu-acc-layer secret-acc-layer" id="secretAccLayer" aria-hidden="true"></div>
+                  </div>
                   <div>
                     <h2 style="font-size:17px;">水豚甜妹 · 噜噜 🦫</h2>
                     <p class="muted-text" id="secretIntimacyText">亲密度 12 分 · 已投喂 3 颗橘子</p>
+                    <span class="pet-mood-badge secret-mood-badge mood-shy" id="secretMoodBadge">🌸 今天噜噜：有点害羞</span>
                   </div>
                 </div>
                 <div class="progress-track progress-lg" style="margin-top:12px;">
@@ -1341,6 +1445,181 @@
       </section>
 
       <!-- ========================================================
+           页面 6.2：合成大橘子（Canvas 物理合成小游戏 + 噜噜装扮商店）
+           ======================================================== -->
+      <section id="page-game" class="page fruit-game-page arcade-page">
+        <div id="arcadeHubRoot" class="arcade-hub-root">
+          <div id="arcadePluginStage" class="arcade-plugin-stage" hidden></div>
+          <div id="fruitGameStageWrap" class="fruit-game-stage-wrap" hidden>
+            <div class="page-header">
+              <div>
+                <h1>🍊 合成大橘子</h1>
+                <p class="page-desc">暖呼呼温泉木桶物理合成小游戏 · 合成「水豚金橘之神」，赚橘子币给噜噜换 6 件专属小装扮</p>
+              </div>
+              <div class="header-tools fruit-game-header-tools">
+                <span id="fruitOfflinePill" class="pill fruit-offline-pill" style="display:none;">🌙 离线模式 · 本局成绩仅本地记录</span>
+                <span id="fruitCoinsPill" class="pill pill-accent">🪙 橘子币 0</span>
+                <span id="fruitDailyIntimacyPill" class="pill pill-soft">💛 今日亲密度 +0 / 20</span>
+                <button id="fruitMuteBtn" class="btn btn-soft btn-sm" type="button" aria-pressed="false">🔊 音效：开</button>
+                <button id="fruitRestartBtn" class="btn btn-primary btn-sm" type="button">🔄 重新开局</button>
+              </div>
+            </div>
+
+        <div class="fruit-game-layout">
+          <!-- 左侧：温泉木桶 Canvas 棋盘 -->
+          <section class="card fruit-board-card">
+            <div class="fruit-board-bar">
+              <span id="fruitCurrentLabel" class="fruit-current-label">当前手持：Lv.1 小金桔</span>
+              <div class="fruit-board-badges">
+                <span id="fruitComboBadge" class="pill pill-accent fruit-combo-badge" style="display:none;">🔥 连击 x2</span>
+                <span id="fruitOverflowBanner" class="pill fruit-overflow-pill" style="display:none;">⚠️ 警戒线倒计时 2.0s</span>
+              </div>
+            </div>
+
+            <div class="fruit-tub-frame">
+              <div id="fruitCanvasWrap" class="fruit-canvas-wrap">
+                <canvas id="fruitGameCanvas" class="fruit-game-canvas" width="400" height="600" aria-label="合成大橘子温泉木桶游戏棋盘"></canvas>
+                <div id="fruitCanvasFallback" class="fruit-canvas-fallback" hidden>
+                  <div class="fruit-fallback-icon">🍊</div>
+                  <h3>当前浏览器暂不支持 Canvas 2D 渲染</h3>
+                  <p class="muted-text">不用担心，小窝的其他功能依然完整可用，快去秘密基地找噜噜贴贴聊天吧～</p>
+                  <button id="fruitFallbackSecretBtn" class="btn btn-primary btn-sm" type="button">♨️ 前往噜噜秘密基地</button>
+                </div>
+              </div>
+            </div>
+
+            <div class="fruit-controls-hint muted-text">
+              🖱️ 鼠标/触控拖拽瞄准松手投放 · ⌨️ ←/→ 微调（Shift 精细）· Space 投放 · Enter 重开
+            </div>
+          </section>
+
+          <!-- 右侧：Next 预览 + 实时 HUD + 10 级进化图鉴 + 噜噜装扮商店 + 最近战绩 -->
+          <div class="fruit-side-col">
+            <section class="card fruit-hud-card">
+              <div class="fruit-hud-top">
+                <div class="fruit-next-box">
+                  <span class="fruit-next-tag">NEXT 下一个</span>
+                  <canvas id="fruitNextCanvas" class="fruit-next-canvas" width="76" height="76" aria-label="下一个水果预览"></canvas>
+                  <strong id="fruitNextName" class="fruit-next-name">Lv.2 砂糖橘</strong>
+                </div>
+
+                <div class="fruit-stats-grid">
+                  <div class="fruit-stat-tile is-primary">
+                    <span class="fruit-stat-label">当前得分</span>
+                    <strong id="fruitScoreVal" class="fruit-stat-value">0</strong>
+                  </div>
+                  <div class="fruit-stat-tile">
+                    <span class="fruit-stat-label">历史最高</span>
+                    <strong id="fruitBestScoreVal" class="fruit-stat-value">0</strong>
+                  </div>
+                  <div class="fruit-stat-tile">
+                    <span class="fruit-stat-label">本局最高连击</span>
+                    <strong id="fruitMaxComboVal" class="fruit-stat-value">0</strong>
+                  </div>
+                  <div class="fruit-stat-tile">
+                    <span class="fruit-stat-label">本局最高果</span>
+                    <strong id="fruitMaxTierVal" class="fruit-stat-value fruit-stat-tier">Lv.1 小金桔</strong>
+                  </div>
+                </div>
+              </div>
+            </section>
+
+            <section class="card fruit-tiers-card">
+              <div class="section-head">
+                <h2>🍊 10 级水豚水果进化图鉴</h2>
+                <span class="muted-text" style="font-size:12px;">同级碰触即合成升级</span>
+              </div>
+              <div id="fruitTierStrip" class="fruit-tier-strip"></div>
+            </section>
+
+            <section class="card fruit-shop-card">
+              <div class="section-head fruit-shop-head">
+                <div>
+                  <h2>🎀 噜噜装扮商店</h2>
+                  <p id="fruitEquippedLabel" class="muted-text" style="font-size:12px;margin-top:2px;">当前佩戴：无装扮</p>
+                </div>
+                <div class="fruit-shop-tools">
+                  <span id="fruitShopCoins" class="pill pill-accent">余额 0 币</span>
+                  <button id="fruitUnequipBtn" class="btn-mini" type="button" disabled>卸下装扮</button>
+                </div>
+              </div>
+              <div id="fruitAccessoryGrid" class="fruit-acc-grid"></div>
+            </section>
+
+            <section class="card fruit-recent-card">
+              <div class="section-head">
+                <h2>📜 最近战绩</h2>
+                <span class="muted-text" style="font-size:12px;">最多保留近期 10 局</span>
+              </div>
+              <div id="fruitRecentList" class="fruit-recent-wrap"></div>
+            </section>
+          </div>
+        </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ========================================================
+           页面 6.6：英语四级（CET-4）冲刺空间（艾宾浩斯遗忘曲线 + 查词 + 好句库）
+           ======================================================== -->
+      <section id="page-cet4" class="page">
+        <div id="cet4StudyRoot" style="width:100%;"></div>
+      </section>
+
+      <!-- ========================================================
+           页面 6.7：软工开发小工具箱（纯离线 JSON / 时间戳 / 正则 / 颜色 / Base64 / 测试地址）
+           ======================================================== -->
+      <section id="page-devtools" class="page">
+        <div id="devToolboxRoot" style="width:100%;"></div>
+      </section>
+
+      <!-- ========================================================
+           页面 6.5：成就徽章墙（纯前端数据聚合 + 本地持久化 + 3D 解锁动效）
+           ======================================================== -->
+      <section id="page-badges" class="page">
+        <div class="page-header">
+          <div>
+            <h1>🏅 成就徽章墙</h1>
+            <p class="page-desc">把每一次专注打卡、用心记账、守护班级与陪伴噜噜的小确幸，都铸成闪闪发光的专属徽章</p>
+          </div>
+          <div class="header-tools">
+            <button id="badgeRefreshBtn" class="btn btn-soft btn-sm" type="button">🔄 重新检测成就</button>
+          </div>
+        </div>
+
+        <section class="hero-banner badge-hero-banner">
+          <div class="hero-left">
+            <div class="hero-badges">
+              <span class="pill pill-accent" id="badgeRankPill">🌱 初入暖窝</span>
+              <span class="pill pill-soft" id="badgeUnlockedPill">已点亮 0 / 13 枚</span>
+            </div>
+            <h2 class="badge-hero-title" id="badgeHeroTitle">徽章陈列架已经擦得亮晶晶，静候你的第一枚闪光成就 ✨</h2>
+            <p class="muted-text badge-hero-desc" id="badgeHeroDesc">去秘密基地投喂噜噜，或者记下一笔账、打一次卡，马上就能点亮第一枚徽章哦！</p>
+            <div class="badge-hero-progress">
+              <div class="progress-track">
+                <div class="progress-fill" id="badgeProgressBar" style="width:0%;"></div>
+              </div>
+              <div class="badge-hero-progress-text" id="badgeProgressText">总收集进度 0%</div>
+            </div>
+          </div>
+          <div class="hero-mascot badge-hero-mascot">
+            <img id="badgeMascotImg" src="{{ url_for('static', filename='img/lulu/lulu3d_extra_16.webp') }}" alt="成就徽章墙噜噜" />
+          </div>
+        </section>
+
+        <div class="badge-toolbar">
+          <div class="badge-filter-group" id="badgeFilterGroup">
+            <button class="pill-filter active" data-badge-filter="all" type="button">全部徽章 (13)</button>
+            <button class="pill-filter" data-badge-filter="unlocked" type="button">已点亮 (0)</button>
+            <button class="pill-filter" data-badge-filter="locked" type="button">待解锁 (13)</button>
+          </div>
+          <span class="muted-text badge-sync-meta" id="badgeSyncMeta">正在同步小窝成长数据...</span>
+        </div>
+
+        <div class="badge-wall-grid" id="badgeWallGrid"></div>
+      </section>
+
+      <!-- ========================================================
            页面 7：学期成长与工作战报
            ======================================================== -->
       <section id="page-report" class="page">
@@ -1358,7 +1637,7 @@
         <section class="hero-banner" style="padding:20px 24px;">
           <div class="hero-left">
             <div class="hero-badges">
-              <span class="pill pill-accent" id="repOwnerBadge">小宇 · 软件工程示例班</span>
+              <span class="pill pill-accent" id="repOwnerBadge">韩翔宇 · 25级软件工程二班</span>
               <span class="pill pill-soft" id="repLevelBadge">Lv.1 泡汤初遇</span>
             </div>
             <h2 style="font-size:22px;margin:6px 0;" id="repHeadline">正在汇总本学期闪闪发光的足迹 ✨</h2>
@@ -1437,7 +1716,7 @@
         <input type="hidden" id="expEditId" />
         <label>日期 <input type="date" id="expDate" required /></label>
         <label>时间 <input type="time" id="expTime" value="12:00" /></label>
-        <label class="full-span">商户 / 项目 <input type="text" id="expMerchant" placeholder="如：校园一食堂" required /></label>
+        <label class="full-span">商户 / 项目 <input type="text" id="expMerchant" placeholder="如：洛阳师范学院_食堂" required /></label>
         <label>金额（元） <input type="number" id="expAmount" step="0.01" min="0.01" required /></label>
         <label>收支类型
           <select id="expType">
@@ -1481,7 +1760,7 @@
         <label>周次规则 <input type="text" id="courseWeeks" placeholder="如 1-18 / 1-17单 / 2-18双 / 10-13,16-18" required /></label>
         <label>开始节次 <input type="number" id="courseStart" min="1" max="11" value="1" required /></label>
         <label>结束节次 <input type="number" id="courseEnd" min="1" max="11" value="2" required /></label>
-        <label class="full-span">上课地点 <input type="text" id="courseLocation" placeholder="如：主教学区 G5-410" /></label>
+        <label class="full-span">上课地点 <input type="text" id="courseLocation" placeholder="如：伊滨校区 G5-410" /></label>
         <label>卡片颜色 <input type="color" id="courseColor" value="#F08A38" /></label>
         <label>备注 <input type="text" id="courseNote" placeholder="如：单周教室 / 实验课" /></label>
         <div class="modal-foot full-span" style="justify-content:space-between;">
@@ -1503,8 +1782,8 @@
         <button class="modal-close" data-close-modal="studentModal" type="button">✕</button>
       </div>
       <form id="studentForm" class="modal-body form-grid">
-        <label>学号 <input type="text" id="stuIdInput" placeholder="如：202500001" required /></label>
-        <label>姓名 <input type="text" id="stuNameInput" placeholder="如：林晓雨" required /></label>
+        <label>学号 <input type="text" id="stuIdInput" placeholder="如：251164149" required /></label>
+        <label>姓名 <input type="text" id="stuNameInput" placeholder="如：韩翔宇" required /></label>
         <label>性别
           <select id="stuGenderInput">
             <option value="男">男</option>
@@ -1607,7 +1886,7 @@
         <div class="confirm-title-wrap">
           <img class="confirm-avatar" src="{{ url_for('static', filename='img/lulu/lulu3d_extra_16.webp') }}" alt="随机点名" />
           <div>
-            <h3>🎲 班级随机点名抽取器</h3>
+            <h3>🎲 25软工二班 · 随机点名抽取器</h3>
             <div class="muted-text" style="font-size:11.5px;margin-top:2px;">班会互动、课堂提问或抽查作业神器</div>
           </div>
         </div>
@@ -1822,16 +2101,16 @@
             <input id="docxCollegeInput" type="text" value="信息技术学院" required />
           </label>
           <label>班级名称
-            <input id="docxClassInput" type="text" value="软件工程示例班" required />
+            <input id="docxClassInput" type="text" value="25级软件工程二班" required />
           </label>
           <label class="full-span">学年 / 学期抬头
             <input id="docxTermInput" type="text" value="2025 — 2026 学年第二学期" required />
           </label>
           <label>班长姓名
-            <input id="docxMonitorInput" type="text" value="示例班长" required />
+            <input id="docxMonitorInput" type="text" value="王耀鹏" required />
           </label>
           <label>测评工作组负责人
-            <input id="docxLeaderInput" type="text" value="示例学委" required />
+            <input id="docxLeaderInput" type="text" value="韩翔宇" required />
           </label>
         </div>
         <div class="modal-foot" style="padding:16px 0 0;margin-top:14px;">
@@ -1898,6 +2177,81 @@
     </div>
   </div>
 
+  <!-- 合成大橘子本局结算弹窗（z-index: 1050，低于 3D 徽章弹窗 1200） -->
+  <div id="fruitSettleOverlay" class="fruit-settle-overlay" role="dialog" aria-modal="true" aria-hidden="true">
+    <div class="fruit-settle-card">
+      <div class="fruit-settle-head">
+        <span id="fruitSettleBadge" class="pill pill-accent">🍊 本局温泉泡汤结算</span>
+      </div>
+      <div class="fruit-settle-score-box">
+        <span class="muted-text">本局最终得分</span>
+        <strong id="fruitSettleScore" class="fruit-settle-score">0</strong>
+      </div>
+      <div class="fruit-settle-grid">
+        <div class="fruit-settle-item">
+          <span class="muted-text">最高合成</span>
+          <strong id="fruitSettleMaxTier">Lv.1 小金桔</strong>
+        </div>
+        <div class="fruit-settle-item">
+          <span class="muted-text">合成次数</span>
+          <strong id="fruitSettleMerges">0 次</strong>
+        </div>
+        <div class="fruit-settle-item">
+          <span class="muted-text">最大连击</span>
+          <strong id="fruitSettleMaxCombo">0 连击</strong>
+        </div>
+      </div>
+      <div id="fruitSettleRewards" class="fruit-settle-rewards"></div>
+      <p id="fruitSettleOfflineNote" class="muted-text fruit-settle-offline-note" style="display:none;">
+        成绩已暂存本地队列，待连接新版后端后自动补记橘子币与噜噜亲密度～
+      </p>
+      <div class="fruit-settle-actions">
+        <button id="fruitSettleRestartBtn" class="btn btn-primary" type="button">🍊 再来一局</button>
+        <button id="fruitSettleCloseBtn" class="btn btn-soft" type="button">查看商店与战绩</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 3D 成就徽章解锁 / 珍藏赏析弹窗 -->
+  <div id="badgeUnlockOverlay" class="badge-unlock-overlay" role="dialog" aria-modal="true" aria-hidden="true">
+    <div class="badge-unlock-card">
+      <button id="badgeUnlockCloseBtn" class="modal-close badge-unlock-close" type="button" aria-label="关闭弹窗">✕</button>
+      <div class="badge-unlock-head">
+        <span class="pill pill-accent" id="badgeUnlockTag">🎉 新成就解锁！</span>
+        <span class="pill pill-soft badge-unlock-queue" id="badgeUnlockQueueHint" style="display:none;"></span>
+      </div>
+
+      <div id="badgeUnlockStage" class="badge-unlock-stage" title="点一下 3D 徽章再转一圈 ✨">
+        <div class="badge-unlock-halo" aria-hidden="true"></div>
+        <span class="badge-sparkle sp-1" aria-hidden="true">✨</span>
+        <span class="badge-sparkle sp-2" aria-hidden="true">⭐</span>
+        <span class="badge-sparkle sp-3" aria-hidden="true">🍊</span>
+        <span class="badge-sparkle sp-4" aria-hidden="true">✨</span>
+        <div id="badgeUnlockCoin" class="badge-unlock-coin">
+          <div class="badge-coin-face badge-coin-front">
+            <span class="badge-coin-rim"></span>
+            <span id="badgeUnlockIcon" class="badge-coin-emoji">🏅</span>
+          </div>
+          <div class="badge-coin-face badge-coin-back">
+            <span class="badge-coin-rim"></span>
+            <span id="badgeUnlockBackIcon" class="badge-coin-emoji">🏅</span>
+          </div>
+        </div>
+      </div>
+
+      <h3 id="badgeUnlockName" class="badge-unlock-name">🏅 成就徽章</h3>
+      <p id="badgeUnlockDesc" class="badge-unlock-desc"></p>
+      <div class="badge-unlock-lulu-bar">
+        <img src="{{ url_for('static', filename='img/lulu/lulu3d_03_laugh.jpg') }}" alt="噜噜为你鼓掌" />
+        <span id="badgeUnlockCondition">达成条件</span>
+      </div>
+
+      <div class="badge-unlock-actions">
+        <button id="badgeUnlockNextBtn" class="btn btn-primary" type="button">开心收下这份闪光 🍊</button>
+      </div>
+    </div>
+  </div>
+
   <!-- 全局轻提示 Toast -->
   <div id="toastBox" class="toast-box" role="status" aria-live="polite"></div>
 
@@ -1913,6 +2267,25 @@
   <script src="{{ url_for('static', filename='js/modules/life.js') }}"></script>
   <script src="{{ url_for('static', filename='js/modules/academic.js') }}"></script>
   <script src="{{ url_for('static', filename='js/modules/leader.js') }}"></script>
+  <script src="{{ url_for('static', filename='js/modules/badge.js') }}"></script>
+  <script src="{{ url_for('static', filename='js/modules/quotes.js') }}"></script>
+  <script src="{{ url_for('static', filename='js/modules/arcade_audio.js') }}"></script>
+  <script src="{{ url_for('static', filename='js/modules/fruit_game.js') }}"></script>
+  <script src="{{ url_for('static', filename='js/modules/game_hub.js') }}"></script>
+  <script src="{{ url_for('static', filename='js/modules/jump_game.js') }}"></script>
+  <script src="{{ url_for('static', filename='js/modules/tower_game.js') }}"></script>
+  <script src="{{ url_for('static', filename='js/modules/slither_game.js') }}"></script>
+  <script src="{{ url_for('static', filename='js/modules/miner_game.js') }}"></script>
+  <script src="{{ url_for('static', filename='js/modules/tower_defense_game.js') }}"></script>
+  <script src="{{ url_for('static', filename='js/modules/fish_renderer.js') }}"></script>
+  <script src="{{ url_for('static', filename='js/modules/fish_cosmetics.js') }}"></script>
+  <script src="{{ url_for('static', filename='js/modules/fish_game.js') }}"></script>
+  <script src="{{ url_for('static', filename='js/modules/survivor_expansion.js') }}"></script>
+  <script src="{{ url_for('static', filename='js/modules/survivor_game.js') }}"></script>
+  <script src="{{ url_for('static', filename='js/modules/bubble_game.js') }}"></script>
+  <script src="{{ url_for('static', filename='js/modules/raiden_game.js') }}"></script>
+  <script src="{{ url_for('static', filename='js/modules/cet4_study.js') }}"></script>
+  <script src="{{ url_for('static', filename='js/modules/dev_toolbox.js') }}"></script>
   <script src="{{ url_for('static', filename='js/app.js') }}"></script>
 </body>
 </html>

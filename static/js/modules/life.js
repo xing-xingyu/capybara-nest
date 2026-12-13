@@ -8,8 +8,12 @@ async function loadOverview() {
     const data = await apiJson("/api/overview");
     state.settings = data.settings || {};
     state.categories = data.categories || [];
-    state.currentWeek = data.schedule.current_week;
-    if (!state.viewingWeek) state.viewingWeek = state.currentWeek;
+    const sched = data.schedule || {};
+    const inVacation = Boolean(sched.in_vacation);
+    if (sched.current_week) {
+      state.currentWeek = sched.current_week;
+      if (!state.viewingWeek) state.viewingWeek = state.currentWeek;
+    }
 
     if (!localStorage.getItem("capybara_theme") && state.settings.theme) {
       applyTheme(state.settings.theme, false);
@@ -20,16 +24,15 @@ async function loadOverview() {
     $("dataModeLabel").textContent = isDemo ? "🎭 交作业脱敏模式" : "🔒 个人真实模式";
     $("toggleDataModeBtn").textContent = isDemo ? "恢复真实名单" : "切脱敏演示";
 
-    // Hero 横幅
-    $("ovWeekBadge").textContent = `第 ${data.schedule.current_week} 周 · ${data.schedule.week_parity_label}`;
-    $("mobileWeekBadge").textContent = `第${data.schedule.current_week}周`;
+    // Hero 横幅（假期 / 非教学周没有教学周次，优雅降级为假期徽章）
+    $("ovWeekBadge").textContent = inVacation
+      ? "🌴 假期 · 非教学周"
+      : `第 ${sched.current_week} 周 · ${sched.week_parity_label}`;
+    $("mobileWeekBadge").textContent = inVacation ? "假期" : `第${sched.current_week}周`;
     $("ovSeasonBadge").textContent = data.schedule.season_label;
     $("ovDateBadge").textContent = `${data.schedule.today_str} ${data.schedule.weekday_label}`;
-    $("ovGreeting").textContent = `欢迎回到水豚小窝，${state.settings.owner_name || "小宇"} ✨`;
-    if ($("sidebarSubText") && state.settings.class_name) {
-      $("sidebarSubText").textContent = `${state.settings.class_name} · 学委空间`;
-    }
-    $("ovQuote").textContent = data.quote;
+    $("ovGreeting").textContent = `欢迎回到水豚小窝，${state.settings.owner_name || "韩翔宇"} ✨`;
+    $("ovQuote").textContent = (typeof getDailyQuoteText === "function" && getDailyQuoteText()) || data.quote;
 
     // 卡片 1：今日课程与倒计时
     const tList = data.schedule.today_courses || [];
@@ -571,13 +574,18 @@ async function finishPomoAndLog() {
 
 // ==================== 4. 多学期课表（自动夏/冬作息 + 离线 OCR + Excel 导入导出） ====================
 
-async function loadSchedule(weekNum = state.viewingWeek, semesterId = state.activeSemesterId) {
+async function loadSchedule(weekNum = state.viewingWeek, semesterId = state.activeSemesterId, realToday = false) {
   try {
     const params = new URLSearchParams({
       season: state.seasonMode,
     });
-    if (weekNum && Number(weekNum) > 0) params.set("week", String(weekNum));
-    if (semesterId && Number(semesterId) > 0) params.set("semester_id", String(semesterId));
+    if (realToday) {
+      // 「回到本周」：让后端严格按真实日期解析真实当前学期 + 真实当前周
+      params.set("real_today", "1");
+    } else {
+      if (weekNum && Number(weekNum) > 0) params.set("week", String(weekNum));
+      if (semesterId && Number(semesterId) > 0) params.set("semester_id", String(semesterId));
+    }
 
     const data = await apiJson(`/api/schedule?${params.toString()}`);
     const activeSem = data.active_semester || { id: 1, name: data.semester_name, total_weeks: 18 };
@@ -588,7 +596,7 @@ async function loadSchedule(weekNum = state.viewingWeek, semesterId = state.acti
 
     $("schPageTitle").textContent = `📅 ${activeSem.name}课表（1–${state.totalWeeks} 周）`;
 
-    // 填充多学期选择器
+    // 填充多学期选择器（始终选中本次返回的学期，回到本周时会自动切回真实当前学期）
     state.semestersList = data.semesters || [];
     const semSel = $("semesterSelect");
     semSel.innerHTML = state.semestersList
@@ -597,6 +605,7 @@ async function loadSchedule(weekNum = state.viewingWeek, semesterId = state.acti
           `<option value="${s.id}" ${s.id === activeSem.id ? "selected" : ""}>${escapeHtml(s.name)}</option>`
       )
       .join("");
+    semSel.value = String(activeSem.id);
 
     // 填充 1 ~ totalWeeks 周下拉框
     const wSel = $("weekSelect");
@@ -619,6 +628,11 @@ async function loadSchedule(weekNum = state.viewingWeek, semesterId = state.acti
 
     renderTimetable(wd);
     updateSchUndoBtn();
+
+    // 真实今天处于寒暑假 / 非教学周时，温柔提示（此时课表已停靠到最近学期）
+    if (realToday && data.in_vacation) {
+      showToast(data.vacation_notice || "今天是假期，没有安排课程哦，好好休息吧～ 🌴");
+    }
   } catch (err) {
     showToast(`课表加载失败：${err.message}`);
   }
@@ -867,7 +881,7 @@ function openAddCourse(weekday = 1, startPeriod = 1) {
   $("courseWeeks").value = "1-18";
   $("courseStart").value = String(startPeriod);
   $("courseEnd").value = String(Math.min(11, Number(startPeriod) + 1));
-  $("courseLocation").value = "主教学区 ";
+  $("courseLocation").value = "伊滨校区 ";
   $("courseColor").value = "#F08A38";
   $("courseNote").value = "";
   $("deleteCourseBtn").style.display = "none";
@@ -1300,7 +1314,9 @@ CapybaraRegistry.registerInit(() => {
     if (state.viewingWeek < state.totalWeeks) loadSchedule(state.viewingWeek + 1);
   });
   $("weekSelect").addEventListener("change", (e) => loadSchedule(Number(e.target.value)));
-  $("backCurrentWeekBtn").addEventListener("click", () => loadSchedule(state.currentWeek));
+  // 回到本周：请求 real_today=1，由后端按真实日期切回真实当前学期 + 真实当前周
+  // （浏览历史学期不会污染真实今天所属学期的判断；假期时后端返回 nearest_semester 停靠并给出提示）
+  $("backCurrentWeekBtn").addEventListener("click", () => loadSchedule(null, null, true));
   $("openAddCourseBtn").addEventListener("click", openAddCourse);
 
 

@@ -283,3 +283,153 @@ def get_today_schedule_summary(
         "next_class": next_class,
         "countdown_text": countdown_text,
     }
+
+
+# ==============================================================================
+# 真实日期学期定位（总览仪表盘 / 噜噜课表联动 / 「回到本周」统一入口）
+# 说明：严格以真实自然日比对每个学期的真实教学区间 [start, start + total_weeks*7)，
+#       绝不读取会被「浏览历史学期」改写的 is_current 标记，避免跨学期串课。
+# ==============================================================================
+
+VACATION_NOTICE = "今天是假期，没有安排课程哦，好好休息吧～"
+
+
+def parse_semester_start_strict(start_str: Any) -> Optional[date]:
+    """
+    严格解析学期起始日（YYYY-MM-DD）。
+    与 parse_semester_start 不同：解析失败时返回 None，绝不回退到默认学期，防止误判真实学期。
+    """
+    if isinstance(start_str, datetime):
+        return start_str.date()
+    if isinstance(start_str, date):
+        return start_str
+    if not start_str:
+        return None
+    try:
+        return datetime.strptime(str(start_str).strip(), "%Y-%m-%d").date()
+    except ValueError:
+        return None
+
+
+def get_semester_window(semester: Dict[str, Any]) -> Optional[Tuple[date, date]]:
+    """
+    计算某学期的真实教学区间 [start_date, start_date + total_weeks * 7)。
+    起始日非法时返回 None（该学期不参与真实日期匹配）。
+    """
+    start = parse_semester_start_strict(semester.get("start_date"))
+    if start is None:
+        return None
+    try:
+        total_weeks = int(semester.get("total_weeks") or SEMESTER_TOTAL_WEEKS)
+    except (TypeError, ValueError):
+        total_weeks = SEMESTER_TOTAL_WEEKS
+    total_weeks = max(1, min(25, total_weeks))
+    return start, start + timedelta(days=total_weeks * 7)
+
+
+def resolve_real_current_semester(
+    today: Optional[Any] = None,
+    semesters: Optional[List[Dict[str, Any]]] = None,
+    db_path: Optional[str] = None,
+) -> Dict[str, Any]:
+    """
+    统一的「真实日期 → 当前学期 / 当前教学周」解析函数（Bug2、Bug3 与总览页共用）。
+
+    - 严格用真实日期 today（默认 date.today()）比对所有学期的真实区间
+      [start_date, start_date + timedelta(days=total_weeks * 7))；
+    - 命中：{"semester": 学期记录, "real_week": 1..total_weeks, "in_vacation": False, "nearest_semester": 同学期}
+    - 未命中（寒暑假 / 非教学周）：
+      {"semester": None, "real_week": None, "in_vacation": True, "nearest_semester": 距今天最近的学期}
+      （nearest_semester 供课表「停靠浏览」，距离相同时取开学更早的那个学期。）
+
+    semesters 未显式传入时，从数据库读取全部学期（函数内延迟导入 core.database，避免循环依赖）。
+    """
+    if today is None:
+        today = date.today()
+    elif isinstance(today, datetime):
+        today = today.date()
+
+    if semesters is None:
+        from core import database as _database  # 延迟导入：schedule_utils 与 database 互不阻塞
+
+        semesters = _database.list_semesters(db_path) if db_path else _database.list_semesters()
+
+    windows: List[Tuple[Dict[str, Any], date, date]] = []
+    for sem in semesters or []:
+        window = get_semester_window(sem)
+        if window:
+            windows.append((sem, window[0], window[1]))
+
+    # 1. 真实今天落在某个学期区间内 → 返回真实当前学期与真实教学周
+    for sem, start, end in windows:
+        if start <= today < end:
+            real_week = ((today - start).days // 7) + 1
+            return {
+                "semester": sem,
+                "real_week": real_week,
+                "in_vacation": False,
+                "nearest_semester": sem,
+            }
+
+    # 2. 假期 / 非教学周 → 找距离今天最近的学期，方便课表停靠浏览
+    nearest: Optional[Dict[str, Any]] = None
+    best_key: Optional[Tuple[int, date]] = None
+    for sem, start, end in windows:
+        if today < start:
+            gap = (start - today).days
+        else:  # today >= end：距离区间最后一天的天数
+            gap = (today - (end - timedelta(days=1))).days
+        key = (gap, start)
+        if best_key is None or key < best_key:
+            best_key = key
+            nearest = sem
+
+    return {
+        "semester": None,
+        "real_week": None,
+        "in_vacation": True,
+        "nearest_semester": nearest,
+    }
+
+
+def format_vacation_notice(nearest_semester: Optional[Dict[str, Any]] = None) -> str:
+    """生成假期 / 非教学周的温柔提示语（可附带最近停靠学期名）。"""
+    if nearest_semester and nearest_semester.get("name"):
+        return (
+            f"今天是假期，没有安排课程哦，好好休息吧～"
+            f"（课表已停靠到最近学期「{nearest_semester['name']}」）"
+        )
+    return VACATION_NOTICE
+
+
+def build_vacation_today_summary(
+    today: Optional[Any] = None,
+    nearest_semester: Optional[Dict[str, Any]] = None,
+) -> Dict[str, Any]:
+    """
+    构造「假期 / 非教学周」的今日课表摘要：今日无课 + 温柔的假期提示，
+    结构与 get_today_schedule_summary 保持一致，供总览仪表盘与 /api/schedule 复用。
+    """
+    if today is None:
+        today = date.today()
+    elif isinstance(today, datetime):
+        today = today.date()
+
+    weekday = today.isoweekday()
+    season = get_season_for_date(today)
+    notice = format_vacation_notice(nearest_semester)
+
+    return {
+        "today_str": today.strftime("%Y-%m-%d"),
+        "weekday_label": WEEKDAY_NAMES[weekday - 1],
+        "current_week": None,
+        "week_parity_label": "",
+        "season": season,
+        "season_label": "☀️ 夏季作息" if season == "summer" else "❄️ 冬季作息",
+        "today_courses": [],
+        "current_class": None,
+        "next_class": None,
+        "countdown_text": "今天是假期，没有安排课程哦，好好休息吧～ 🌴",
+        "in_vacation": True,
+        "vacation_notice": notice,
+    }

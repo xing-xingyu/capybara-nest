@@ -3,11 +3,29 @@
 
 // ==================== 6. 噜噜秘密基地聊天室 ====================
 
-function renderSecretState(data) {
+function renderSecretProfile(p) {
+  if (!p || typeof p !== "object") return;
+  const levelBadgeEl = $("secretLevelBadge");
+  const intimacyEl = $("secretIntimacyText");
+  const barEl = $("secretLevelBar");
+  if (levelBadgeEl) levelBadgeEl.textContent = p.level_name || "Lv.1 泡汤初遇";
+  if (intimacyEl) intimacyEl.textContent = `亲密度 ${p.intimacy || 0} 分 · 已投喂 ${p.oranges || 0} 颗小橘子`;
+  if (barEl && p.level_pct != null) {
+    barEl.style.width = `${p.level_pct}%`;
+  }
+}
+
+function renderSecretState(data, opts = {}) {
   const p = data.profile || {};
-  $("secretLevelBadge").textContent = p.level_name || "Lv.1 泡汤初遇";
-  $("secretIntimacyText").textContent = `亲密度 ${p.intimacy || 0} 分 · 已投喂 ${p.oranges || 0} 颗小橘子`;
-  $("secretLevelBar").style.width = `${p.level_pct || 0}%`;
+  renderSecretProfile(p);
+
+  // 联动同步左侧小宠与秘密基地的情绪状态
+  if (typeof syncLuluProfile === "function") {
+    syncLuluProfile(p, {
+      markInteracted: Boolean(opts.markInteracted),
+      applyVisual: opts.applyVisual !== undefined ? Boolean(opts.applyVisual) : state.pokeCount === 0,
+    });
+  }
 
   const box = $("chatMessagesBox");
   const msgs = data.messages || [];
@@ -305,7 +323,7 @@ async function handleHwZipUpload(file) {
   const fd = new FormData();
   fd.append("file", file);
   fd.append("rename_rule", $("hwRenameToggle").checked ? "id_name" : "none");
-  setLoading(true, `噜噜正在自动拆包「${file.name}」并匹配班级点名册...`);
+  setLoading(true, `噜噜正在自动拆包「${file.name}」并匹配 25 软工二班 76 人...`);
   try {
     const res = await apiJson(`/api/homework/tasks/${state.hwActiveTaskId}/upload-zip`, {
       method: "POST",
@@ -349,7 +367,12 @@ function updateQuantFolderPreview() {
   }
 }
 
+// 量化照片墙请求序号：递增序号保证只有最新一次请求能渲染，
+// 防止「进入页面时的旧请求晚返回」把刚新增后的最新列表覆盖掉
+let quantGallerySeq = 0;
+
 async function loadQuantGallery() {
+  const seq = ++quantGallerySeq;
   try {
     const kw = ($("quantSearchInput")?.value || "").trim();
     const params = new URLSearchParams();
@@ -357,6 +380,8 @@ async function loadQuantGallery() {
     if (state.quantTag && state.quantTag !== "全部") params.set("tag", state.quantTag);
 
     const data = await apiJson(`/api/quant/records?${params.toString()}`);
+    if (seq !== quantGallerySeq) return null; // 过期响应：已有更新的请求在跑，直接丢弃
+
     $("quantRootDirPill").textContent = `📂 ${data.root_dir || "D:\\量化"}`;
     const items = data.items || [];
     const totalPhotos = items.reduce((acc, r) => acc + (r.images?.length || 0), 0);
@@ -369,7 +394,7 @@ async function loadQuantGallery() {
         <div style="font-weight:800;font-size:15px;">还没有归档的量化条活动呢～</div>
         <div class="muted-text" style="margin-top:6px;">点击右上角「＋ 新增量化条活动」，上传照片后会自动建好「11月25日搬运仓库」这样的本地原图目录！</div>
       </section>`;
-      return;
+      return items;
     }
 
     // 按「YYYY年M月」时间轴分组渲染照片墙
@@ -397,7 +422,7 @@ async function loadQuantGallery() {
           </div>`
         : `<div class="muted-text" style="font-size:12.5px;padding:12px 0;">暂无照片，点下方「＋ 补传图片」添加原图</div>`;
       groupedHtml.push(`
-        <article class="card quant-card">
+        <article class="card quant-card" data-record-id="${rec.id}">
           <div class="quant-card-head">
             <div>
               <div class="quant-card-title">${escapeHtml(rec.folder_name)}</div>
@@ -417,9 +442,25 @@ async function loadQuantGallery() {
         </article>`);
     }
     grid.innerHTML = groupedHtml.join("");
+    return items;
   } catch (err) {
+    if (seq !== quantGallerySeq) return null;
     showToast(`量化照片墙加载失败：${err.message}`);
+    return null;
   }
+}
+
+/**
+ * 新增记录后：把刚归档的卡片平滑滚入视野并高亮闪烁一下
+ */
+function focusQuantRecord(recordId) {
+  const grid = $("quantGalleryGrid");
+  if (!grid || recordId == null) return;
+  const card = grid.querySelector(`[data-record-id="${recordId}"]`);
+  if (!card) return;
+  card.scrollIntoView({ behavior: "smooth", block: "center" });
+  card.classList.add("just-added");
+  setTimeout(() => card.classList.remove("just-added"), 2400);
 }
 
 window.openImageLightbox = function (src, title) {
@@ -455,7 +496,7 @@ window.triggerQuantAppend = function (recordId) {
     try {
       const res = await apiJson(`/api/quant/records/${recordId}/images`, { method: "POST", body: fd });
       showToast(`已补传 ${res.added} 张原图到活动文件夹 📸`);
-      loadQuantGallery();
+      await loadQuantGallery();
     } catch (err) {
       showToast(err.message);
     } finally {
@@ -474,7 +515,7 @@ window.deleteSingleQuantImage = async function (imageId) {
   if (!ok) return;
   await apiJson(`/api/quant/image/${imageId}`, { method: "DELETE" });
   showToast("已移除该张图片索引");
-  loadQuantGallery();
+  await loadQuantGallery();
 };
 
 async function runRandomRosterPicker() {
@@ -525,7 +566,7 @@ window.removeQuantRecord = async function (recordId, name) {
   if (!ok) return;
   await apiJson(`/api/quant/records/${recordId}`, { method: "DELETE" });
   showToast(`已移除「${name}」索引`);
-  loadQuantGallery();
+  await loadQuantGallery();
 };
 
 // ==================== 7. 学期成长与工作战报 & 一键备份恢复 ====================
@@ -534,7 +575,7 @@ async function loadSemesterReport() {
   try {
     const data = await apiJson("/api/report/semester");
     const r = data.report;
-    $("repOwnerBadge").textContent = `${state.settings.owner_name || "小宇"} · ${state.settings.class_name || "软件工程示例班"}`;
+    $("repOwnerBadge").textContent = `${state.settings.owner_name || "韩翔宇"} · ${state.settings.class_name || "25级软件工程二班"}`;
     $("repLevelBadge").textContent = `${r.lulu.level_name} (${r.lulu.intimacy}分)`;
     $("repHeadline").textContent = `这学期你已经攒下了超多闪闪发光的记录 ✨`;
     $("repHighlightsList").innerHTML = (r.highlights || []).map((h) => `<li>${escapeHtml(h)}</li>`).join("");
@@ -575,7 +616,7 @@ async function sendSecretMessage(text) {
     if (data.reply?.sticker) {
       $("secretLuluImg").src = data.reply.sticker;
     }
-    renderSecretState(data);
+    renderSecretState(data, { markInteracted: true, applyVisual: true });
   } catch (err) {
     showToast(err.message);
   }
@@ -587,7 +628,7 @@ async function triggerSecretToy(actionName) {
     if (data.reply?.sticker) {
       $("secretLuluImg").src = data.reply.sticker;
     }
-    renderSecretState(data);
+    renderSecretState(data, { markInteracted: true, applyVisual: true });
   } catch (err) {
     showToast(err.message);
   }
@@ -622,8 +663,10 @@ CapybaraRegistry.registerInit(() => {
       showToast("日记已放进树洞，噜噜给你写了暖心回信哦 💌");
       loadMoodDiaries();
       if (res.profile) {
-        $("secretLevelBadge").textContent = res.profile.level_name;
-        $("secretIntimacyText").textContent = `亲密度 ${res.profile.intimacy} 分 · 已投喂 ${res.profile.oranges} 颗橘子`;
+        renderSecretProfile(res.profile);
+        if (typeof syncLuluProfile === "function") {
+          syncLuluProfile(res.profile, { markInteracted: true, applyVisual: true });
+        }
       }
     } catch (err) {
       showToast(err.message);
@@ -733,12 +776,12 @@ CapybaraRegistry.registerInit(() => {
   // 文体部部长量化条照片墙事件
   $("quantSearchInput").addEventListener("input", loadQuantGallery);
   document.querySelectorAll("[data-qtag]").forEach((btn) => {
-    btn.addEventListener("click", () => {
+    btn.addEventListener("click", async () => {
       state.quantTag = btn.dataset.qtag;
       document.querySelectorAll("[data-qtag]").forEach((b) => {
         b.classList.toggle("active", b.dataset.qtag === state.quantTag);
       });
-      loadQuantGallery();
+      await loadQuantGallery();
     });
   });
   $("quantChangeRootBtn").addEventListener("click", async () => {
@@ -751,7 +794,7 @@ CapybaraRegistry.registerInit(() => {
       body: JSON.stringify({ quant_root_dir: nextDir.trim() }),
     });
     showToast("已更新量化存放根目录 📂");
-    loadQuantGallery();
+    await loadQuantGallery();
   });
   $("openNewQuantBtn").addEventListener("click", () => {
     $("qDateInput").value = todayIso();
@@ -810,8 +853,24 @@ CapybaraRegistry.registerInit(() => {
     try {
       const res = await apiJson("/api/quant/records", { method: "POST", body: fd });
       closeModal("quantRecordModal");
+      // 归档成功后清空待传图片，避免下次打开弹窗时重复上传旧图
+      state.quantPendingFiles = [];
+      $("qImgsInput").value = "";
+      $("qImgsLabel").textContent = "尚未选择图片";
+
+      // 归档成功后立刻清空搜索框与标签筛选，并把标签高亮同步回「全部」，
+      // 保证刚新增的记录必定出现在照片墙里（不再需要刷新网页）
+      const searchInput = $("quantSearchInput");
+      if (searchInput) searchInput.value = "";
+      state.quantTag = "";
+      document.querySelectorAll("[data-qtag]").forEach((b) => {
+        b.classList.toggle("active", b.dataset.qtag === "全部");
+      });
+
       showToast(`已归档「${res.folder_name}」（${res.saved_images} 张原图）🏅`);
-      loadQuantGallery();
+      // await 到照片墙真正渲染完成后再收起 loading，并把新记录平滑滚入视野
+      await loadQuantGallery();
+      focusQuantRecord(res.id);
     } catch (err) {
       showToast(err.message);
     } finally {

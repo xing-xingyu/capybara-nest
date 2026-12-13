@@ -27,8 +27,10 @@ data/roster_*.csv
 !data/roster_demo.csv
 sample_test_files/
 
-# Internal dev planning notes
+# Internal dev planning & temp notes
 V2_PLAN.md
+HANDOFF.md
+*.tmp.html
 
 # OS / IDE / Logs
 .DS_Store
