@@ -73,6 +73,99 @@
       wing: { x: -0.34, y: -0.30 },
       crown: { x: 0.02, y: -1.00, size: 0.68 },
       halo: { x: 0.02, y: -1.01, rx: 0.43, ry: 0.12 }
+    },
+    dolphin: {
+      cheek: { x: 0.30, y: 0.20, span: 0.46, sag: 0.09 },
+      bubble: { x: -1.06, y: 0.16, len: 0.92, rise: 0.16, wave: 0.12 },
+      star: { x: 0.02, y: -0.60, size: 0.18, rot: -0.24 },
+      dorsal: { x: -0.02, y: -0.58, len: 1.12, rise: -0.42, midRise: 0.02, endRise: -0.14, width: 0.105, wave: 0.16 },
+      necklace: { x: 0.20, y: 0.22, span: 0.50, drop: 0.22 },
+      coral: { x: -0.84, y: 0.06, len: 1.06 },
+      wing: { x: -0.18, y: -0.34 },
+      crown: { x: 0.40, y: -0.78, size: 0.76 },
+      halo: { x: 0.40, y: -0.79, rx: 0.49, ry: 0.14 }
+    },
+    koi: {
+      cheek: { x: 0.28, y: 0.22, span: 0.48, sag: 0.10 },
+      bubble: { x: -1.04, y: 0.18, len: 0.96, rise: 0.14, wave: 0.14 },
+      star: { x: 0.06, y: -0.56, size: 0.19, rot: -0.35 },
+      dorsal: { x: -0.04, y: -0.54, len: 1.16, rise: -0.38, midRise: 0.04, endRise: -0.16, width: 0.115, wave: 0.18 },
+      necklace: { x: 0.18, y: 0.24, span: 0.52, drop: 0.24 },
+      coral: { x: -0.82, y: 0.04, len: 1.12 },
+      wing: { x: -0.22, y: -0.32 },
+      crown: { x: 0.36, y: -0.76, size: 0.78 },
+      halo: { x: 0.36, y: -0.77, rx: 0.50, ry: 0.14 }
+    },
+    turtle: {
+      cheek: { x: 0.34, y: 0.18, span: 0.42, sag: 0.09 },
+      bubble: { x: -0.96, y: 0.16, len: 0.84, rise: 0.12, wave: 0.09 },
+      star: { x: -0.06, y: -0.64, size: 0.19, rot: 0.18 },
+      dorsal: { x: -0.18, y: -0.56, len: 1.00, rise: -0.32, midRise: 0.06, endRise: -0.08, width: 0.100, wave: 0.14 },
+      necklace: { x: 0.22, y: 0.22, span: 0.48, drop: 0.22 },
+      coral: { x: -0.74, y: 0.08, len: 0.98 },
+      wing: { x: -0.20, y: -0.36 },
+      crown: { x: 0.38, y: -0.72, size: 0.74 },
+      halo: { x: 0.38, y: -0.73, rx: 0.47, ry: 0.13 }
+    }
+  };
+
+  /* 每位主角专属的升级外观主题色系（逐阶解锁更贴合自身气质的流光与丝带） */
+  const SKIN_THEMES = {
+    ribbon: {
+      auraInner: "rgba(125,232,255,0.30)",
+      auraOuter: "rgba(56,189,248,0)",
+      silkPalette: ["#bae6fd", "#a5f3fc", "#e0f2fe", "#93c5fd", "#c4b5fd"],
+      wingGlow: "rgba(155,235,255,0.44)",
+      gemPalette: ["#ffffff", "#bae6fd", "#38bdf8", "#0369a1"],
+      sparkleTint: "rgba(186,230,253,0.96)"
+    },
+    clown: {
+      auraInner: "rgba(255,190,118,0.30)",
+      auraOuter: "rgba(251,146,60,0)",
+      silkPalette: ["#fed7aa", "#fef08a", "#fecdd3", "#fdba74", "#fde68a"],
+      wingGlow: "rgba(255,214,158,0.42)",
+      gemPalette: ["#ffffff", "#fed7aa", "#fb923c", "#c2410c"],
+      sparkleTint: "rgba(254,215,170,0.96)"
+    },
+    betta: {
+      auraInner: "rgba(216,232,255,0.32)",
+      auraOuter: "rgba(165,180,252,0)",
+      silkPalette: ["#e0e7ff", "#f1f5f9", "#ddd6fe", "#bae6fd", "#fbcfe8"],
+      wingGlow: "rgba(224,231,255,0.46)",
+      gemPalette: ["#ffffff", "#e0e7ff", "#a5b4fc", "#4338ca"],
+      sparkleTint: "rgba(224,231,255,0.96)"
+    },
+    capy: {
+      auraInner: "rgba(255,212,130,0.32)",
+      auraOuter: "rgba(245,158,11,0)",
+      silkPalette: ["#fef08a", "#fed7aa", "#fde68a", "#ffedd5", "#fca5a5"],
+      wingGlow: "rgba(254,240,138,0.42)",
+      gemPalette: ["#ffffff", "#fef08a", "#f59e0b", "#b45309"],
+      sparkleTint: "rgba(254,240,138,0.96)"
+    },
+    dolphin: {
+      auraInner: "rgba(103,232,249,0.32)",
+      auraOuter: "rgba(14,165,233,0)",
+      silkPalette: ["#a5f3fc", "#cffafe", "#bfdbfe", "#99f6e4", "#e0e7ff"],
+      wingGlow: "rgba(165,243,252,0.46)",
+      gemPalette: ["#ffffff", "#a5f3fc", "#06b6d4", "#0e7490"],
+      sparkleTint: "rgba(165,243,252,0.96)"
+    },
+    koi: {
+      auraInner: "rgba(253,186,116,0.34)",
+      auraOuter: "rgba(239,68,68,0)",
+      silkPalette: ["#fecaca", "#fef08a", "#fdba74", "#fda4af", "#fde047"],
+      wingGlow: "rgba(254,215,170,0.46)",
+      gemPalette: ["#fffbeb", "#fde047", "#ef4444", "#991b1b"],
+      sparkleTint: "rgba(253,224,71,0.96)"
+    },
+    turtle: {
+      auraInner: "rgba(110,231,183,0.30)",
+      auraOuter: "rgba(16,185,129,0)",
+      silkPalette: ["#a7f3d0", "#fef08a", "#99f6e4", "#bbf7d0", "#bae6fd"],
+      wingGlow: "rgba(167,243,208,0.44)",
+      gemPalette: ["#ffffff", "#a7f3d0", "#10b981", "#065f46"],
+      sparkleTint: "rgba(167,243,208,0.96)"
     }
   };
 
@@ -611,8 +704,8 @@
     });
   }
 
-  function drawDorsalSilk(ctx, r, cfg, t, phase) {
-    const palette = ["#bdfbff", "#bffff0", "#fff0ae", "#ffc2e1", "#d7b8ff"];
+  function drawDorsalSilk(ctx, r, cfg, t, phase, theme) {
+    const palette = (theme && theme.silkPalette) || ["#bdfbff", "#bffff0", "#fff0ae", "#ffc2e1", "#d7b8ff"];
     drawFlowRibbon(
       ctx, r,
       {
@@ -870,13 +963,13 @@
     });
   }
 
-  function drawCrystalWings(ctx, r, cfg, t, phase) {
+  function drawCrystalWings(ctx, r, cfg, t, phase, theme) {
     const bx = cfg.x * r;
     const by = cfg.y * r;
 
     withSave(ctx, function () {
       const baseGlow = ctx.createRadialGradient(bx, by, r * 0.02, bx, by, r * 0.72);
-      baseGlow.addColorStop(0, "rgba(228,253,255,0.42)");
+      baseGlow.addColorStop(0, (theme && theme.wingGlow) || "rgba(228,253,255,0.42)");
       baseGlow.addColorStop(0.42, "rgba(172,225,255,0.16)");
       baseGlow.addColorStop(1, "rgba(172,225,255,0)");
       ctx.fillStyle = baseGlow;
@@ -933,8 +1026,43 @@
       }
 
       // 翼根水晶扣与柔光
-      drawGem(ctx, bx, by, r * 0.062, ["#ffffff", "#d5fbff", "#8fd9ff", "#7866c9"]);
-      drawSparkle(ctx, bx + r * 0.02, by - r * 0.03, r * 0.045, t * 0.4 + phase, 0.66);
+      drawGem(ctx, bx, by, r * 0.062, (theme && theme.gemPalette) || ["#ffffff", "#d5fbff", "#8fd9ff", "#7866c9"]);
+      drawSparkle(ctx, bx + r * 0.02, by - r * 0.03, r * 0.045, t * 0.4 + phase, 0.66, theme && theme.sparkleTint);
+    });
+  }
+
+  function drawEvolutionAura(ctx, r, level, theme, t, phase) {
+    if (level < 2 || !theme) return;
+    withSave(ctx, function () {
+      const pulse = 1 + Math.sin(t * 2.1 + phase) * 0.045;
+      const auraR = r * (1.16 + level * 0.085) * pulse;
+      const grad = ctx.createRadialGradient(0, 0, r * 0.25, 0, 0, auraR);
+      grad.addColorStop(0, theme.auraInner);
+      grad.addColorStop(1, theme.auraOuter);
+      ctx.fillStyle = grad;
+      ctx.beginPath();
+      ctx.arc(0, 0, auraR, 0, TAU);
+      ctx.fill();
+
+      // 3 阶起增加细密流光粒子，4 阶起增加轻盈星辉脉冲环
+      if (level >= 3) {
+        const dotCount = level >= 4 ? 6 : 4;
+        for (let i = 0; i < dotCount; i++) {
+          const ang = t * 0.45 + phase * 0.4 + (i * TAU) / dotCount;
+          const dist = r * (0.98 + level * 0.05 + 0.06 * Math.sin(t * 2 + i));
+          const sx = Math.cos(ang) * dist;
+          const sy = Math.sin(ang) * dist * 0.72;
+          drawSparkle(ctx, sx, sy, r * (0.036 + level * 0.006), ang, 0.55 + 0.3 * Math.sin(t * 3 + i), theme.sparkleTint);
+        }
+      }
+      if (level >= 4) {
+        ctx.strokeStyle = theme.sparkleTint;
+        ctx.globalAlpha = 0.26 + 0.10 * Math.sin(t * 2.4 + phase);
+        ctx.lineWidth = Math.max(1.0, r * 0.018);
+        ctx.beginPath();
+        ctx.ellipse(0, 0, r * 1.24 * pulse, r * 0.92 * pulse, 0, 0, TAU);
+        ctx.stroke();
+      }
     });
   }
 
@@ -1205,6 +1333,7 @@
     const options = opt && typeof opt === "object" ? opt : {};
     const skinKey = typeof skinId === "string" && SKIN_PROFILES[skinId] ? skinId : "ribbon";
     const profile = SKIN_PROFILES[skinKey];
+    const theme = SKIN_THEMES[skinKey] || SKIN_THEMES.ribbon;
 
     let level = 0;
     if (r >= 26) level = 1;
@@ -1219,11 +1348,12 @@
       ctx.lineJoin = "round";
       ctx.lineCap = "round";
 
-      // 先画身后飘带与翼鳍，再叠身前珠宝与头饰，层次更接近真实 3D。
+      // 先画专属物种光环与身后飘带翼鳍，再叠身前珠宝与头饰，层次更接近真实 3D。
+      drawEvolutionAura(ctx, r, level, theme, t, ph);
       if (level >= 3) drawCoralStreamers(ctx, r, profile.coral, t, ph);
       if (level >= 1) drawBubbleSash(ctx, r, profile.bubble, t, ph);
-      if (level >= 2) drawDorsalSilk(ctx, r, profile.dorsal, t, ph);
-      if (level >= 4) drawCrystalWings(ctx, r, profile.wing, t, ph);
+      if (level >= 2) drawDorsalSilk(ctx, r, profile.dorsal, t, ph, theme);
+      if (level >= 4) drawCrystalWings(ctx, r, profile.wing, t, ph, theme);
       if (level >= 1) drawCheekJewels(ctx, r, profile.cheek, t, ph);
       if (level >= 3) drawNecklace(ctx, r, profile.necklace, t, ph);
       if (level >= 2) drawStarfish(ctx, r, profile.star, t, ph);

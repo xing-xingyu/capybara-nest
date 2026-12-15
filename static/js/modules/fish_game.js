@@ -33,12 +33,15 @@
     hard: { id: "hard", name: "🔥 深海硬核", lives: 3, predatorSpd: 1.18, chaseChance: 0.92, scoreMul: 1.5, hint: "3 命 · 分数×1.5" },
   };
 
-  // 4 款专属 3D 卡通主角（全程保持所选外形，只随体型越吃越大 + 中后期渐进华丽饰品，绝不与 20 种 NPC 撞脸！）
+  // 7 款专属 3D 卡通主角（全程保持所选外形，随体型解锁专属色系 5 阶渐进华丽饰品，绝不与 NPC 撞脸！）
   const HERO_SKINS = [
-    { id: "ribbon", name: "3D 喷水小萌鲸", sprite: "fl_spouting_whale.webp", icon: "🐳", main: "#38bdf8", belly: "#e0f2fe", fin: "#0284c7", eye: "#0f172a", desc: "软萌喷水小蓝鲸" },
-    { id: "clown", name: "3D 亮橙小丑鱼", sprite: "clownfish.webp", icon: "🐠", main: "#ff7e26", belly: "#fff4dc", fin: "#ffb84d", eye: "#1b2c4a", desc: "皮克斯橙白条纹" },
-    { id: "betta", name: "3D 软萌小海豹", sprite: "fl_seal.webp", icon: "🦭", main: "#cbd5e1", belly: "#f8fafc", fin: "#94a3b8", eye: "#1e293b", desc: "圆眼微笑小海豹" },
-    { id: "capy", name: "3D 潜水小水豚", sprite: null, renderKind: "hero_capy", icon: "🦫", main: "#d99b52", belly: "#fce5be", fin: "#ff9b3d", eye: "#2b1c10", desc: "头顶小橘子噜噜" },
+    { id: "ribbon", name: "3D 喷水小萌鲸", sprite: "fl_spouting_whale.webp", icon: "🐳", main: "#38bdf8", belly: "#e0f2fe", fin: "#0284c7", eye: "#0f172a", desc: "蔚蓝水韵 · 喷水蓝鲸" },
+    { id: "clown", name: "3D 亮橙小丑鱼", sprite: "clownfish.webp", icon: "🐠", main: "#ff7e26", belly: "#fff4dc", fin: "#ffb84d", eye: "#1b2c4a", desc: "珊瑚暖阳 · 橙白条纹" },
+    { id: "betta", name: "3D 软萌小海豹", sprite: "fl_seal.webp", icon: "🦭", main: "#cbd5e1", belly: "#f8fafc", fin: "#94a3b8", eye: "#1e293b", desc: "极光冰晶 · 微笑海豹" },
+    { id: "capy", name: "3D 潜水小水豚", sprite: null, renderKind: "hero_capy", icon: "🦫", main: "#d99b52", belly: "#fce5be", fin: "#ff9b3d", eye: "#2b1c10", desc: "温泉橘韵 · 头顶小橘" },
+    { id: "dolphin", name: "3D 精灵小海豚", sprite: "fl_dolphin.webp", icon: "🐬", main: "#38bdf8", belly: "#e0f2fe", fin: "#0284c7", eye: "#0f172a", desc: "星海碧波 · 跃浪海豚" },
+    { id: "koi", name: "3D 锦鲤小福星", sprite: "golden_koi.webp", icon: "🎏", main: "#fb923c", belly: "#fff7ed", fin: "#ea580c", eye: "#1e293b", desc: "祥云锦绣 · 好运锦鲤" },
+    { id: "turtle", name: "3D 巡游小海龟", sprite: "fl_sea_turtle.webp", icon: "🐢", main: "#34d399", belly: "#d1fae5", fin: "#059669", eye: "#064e3b", desc: "翡翠秘境 · 碧波海龟" },
   ];
 
   // 45 种电影级 3D 卡通超级海洋大百科（全员立体 3D 造型，涵盖 5 大概率性物种特性！）
@@ -783,7 +786,7 @@
           backdrop-filter:blur(7px);overflow:auto;
         }
         .fish-4399-stage .f4-card{
-          width:min(100%,660px);padding:20px 24px;border-radius:24px;text-align:center;
+          width:min(100%,680px);max-height:min(94%,650px);overflow-y:auto;padding:20px 24px;border-radius:24px;text-align:center;
           background:linear-gradient(165deg,rgba(255,248,232,.96),rgba(247,225,184,.95));
           color:#3d220a;border:3px solid #c98632;box-shadow:0 24px 56px rgba(4,28,54,.45);
         }
@@ -809,7 +812,7 @@
         .fish-4399-stage .f4-sec-title{font-size:12px;font-weight:800;color:#8c4b14;margin:8px 0 6px}
         .fish-4399-stage .f4-skins{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-bottom:10px}
         .fish-4399-stage .f4-skin{
-          cursor:pointer;padding:8px 6px;border-radius:14px;border:2px solid #dfb67c;
+          position:relative;cursor:pointer;padding:8px 6px;border-radius:14px;border:2px solid #dfb67c;
           background:#fffaf0;color:#4a260a;font:700 12.5px inherit;
           display:flex;flex-direction:column;align-items:center;gap:2px;
           transition:transform .14s ease,border-color .16s ease,background .16s ease;
@@ -818,6 +821,32 @@
         .fish-4399-stage .f4-skin[aria-pressed="true"]{
           border-color:#e86a17;background:linear-gradient(160deg,#fff3d4,#ffdca1);
           box-shadow:0 5px 14px rgba(232,106,23,.26);transform:translateY(-2px);
+        }
+        .fish-4399-stage .f4-skin-tags{
+          position:absolute;top:5px;right:5px;display:flex;gap:3px;pointer-events:none;
+        }
+        .fish-4399-stage .f4-skin-tag{
+          padding:1px 5px;border-radius:999px;font-size:9.5px;font-weight:900;color:#fff;
+          box-shadow:0 2px 5px rgba(0,0,0,.18);
+        }
+        .fish-4399-stage .f4-skin-tag.is-p1{background:#ea580c}
+        .fish-4399-stage .f4-skin-tag.is-p2{background:#0284c7}
+        .fish-4399-stage .f4-coop-bar{
+          display:flex;justify-content:center;gap:10px;flex-wrap:wrap;margin:4px 0 9px;
+          padding:8px 10px;border-radius:14px;background:rgba(255,244,224,.88);border:1.5px solid #ebca99;
+        }
+        .fish-4399-stage .f4-coop-tab{
+          cursor:pointer;display:inline-flex;align-items:center;gap:6px;
+          padding:6px 13px;border-radius:999px;border:2px solid #dfc192;background:#fff;
+          color:#5d3411;font:800 12px inherit;transition:all .14s ease;
+        }
+        .fish-4399-stage .f4-coop-tab[data-slot="0"][aria-pressed="true"]{
+          background:linear-gradient(135deg,#ff9438,#ea580c);color:#fff;border-color:transparent;
+          box-shadow:0 4px 12px rgba(234,88,12,.26);
+        }
+        .fish-4399-stage .f4-coop-tab[data-slot="1"][aria-pressed="true"]{
+          background:linear-gradient(135deg,#22b8cf,#0284c7);color:#fff;border-color:transparent;
+          box-shadow:0 4px 12px rgba(2,132,199,.26);
         }
         .fish-4399-stage .f4-row-picks{display:flex;justify-content:center;gap:8px;flex-wrap:wrap;margin-bottom:10px}
         .fish-4399-stage .f4-pill{
@@ -879,20 +908,7 @@
           <p class="f4-sub" data-msg>1:1 复刻 7k7k 慢享成长！45 种全员 3D 卡通海洋生物 · 5 大概率物种特性 · 上升气泡洋流 · 宇诺真人配音！</p>
           <div class="f4-records-strip" data-records></div>
 
-          <div class="f4-sec-title">1. 选择你的专属主角鱼（绝不与海里其他鱼撞脸）</div>
-          <div class="f4-skins">
-            ${HERO_SKINS.map((s, idx) => `
-              <button type="button" class="f4-skin" data-skin="${s.id}" aria-pressed="${idx === 0}">
-                ${s.sprite
-                  ? `<img src="/static/img/fish3d/${s.sprite}" alt="${s.name}" style="width:44px;height:44px;object-fit:contain;" />`
-                  : `<canvas data-capy-preview width="58" height="44" style="width:58px;height:44px;"></canvas>`}
-                <span>${s.name}</span>
-                <small>${s.desc}</small>
-              </button>
-            `).join("")}
-          </div>
-
-          <div class="f4-sec-title">2. 模式与难度档位</div>
+          <div class="f4-sec-title">1. 模式与难度档位</div>
           <div class="f4-row-picks">
             <button type="button" class="f4-pill" data-mode="solo" aria-pressed="true">单人畅游（↑↓←→ / WASD）</button>
             <button type="button" class="f4-pill" data-mode="coop" aria-pressed="false">经典双人合作（P1 WASD / P2 方向键）</button>
@@ -900,6 +916,30 @@
           <div class="f4-row-picks">
             ${Object.values(DIFFICULTIES).map((d) => `
               <button type="button" class="f4-pill" data-diff="${d.id}" aria-pressed="${d.id === "normal"}">${d.name}（${d.hint}）</button>
+            `).join("")}
+          </div>
+
+          <div class="f4-sec-title" data-skin-title>2. 选择你的专属主角鱼（7 款可选，绝不与海里其他鱼撞脸）</div>
+          <div class="f4-coop-bar" data-coop-bar hidden>
+            <button type="button" class="f4-coop-tab" data-pick-slot="0" aria-pressed="true">
+              <span>🟠 正在为 P1 选鱼（WASD）·</span>
+              <b data-p1-name>3D 喷水小萌鲸</b>
+            </button>
+            <button type="button" class="f4-coop-tab" data-pick-slot="1" aria-pressed="false">
+              <span>🔵 正在为 P2 选鱼（方向键）·</span>
+              <b data-p2-name>3D 亮橙小丑鱼</b>
+            </button>
+          </div>
+          <div class="f4-skins">
+            ${HERO_SKINS.map((s, idx) => `
+              <button type="button" class="f4-skin" data-skin="${s.id}" aria-pressed="${idx === 0}">
+                <span class="f4-skin-tags" data-skin-tags="${s.id}"></span>
+                ${s.sprite
+                  ? `<img src="/static/img/fish3d/${s.sprite}" alt="${s.name}" style="width:44px;height:44px;object-fit:contain;" />`
+                  : `<canvas data-capy-preview width="58" height="44" style="width:58px;height:44px;"></canvas>`}
+                <span>${s.name}</span>
+                <small>${s.desc}</small>
+              </button>
             `).join("")}
           </div>
 
@@ -962,6 +1002,11 @@
     const modeBtns = Array.from(root.querySelectorAll("[data-mode]"));
     const skinBtns = Array.from(root.querySelectorAll("[data-skin]"));
     const diffBtns = Array.from(root.querySelectorAll("[data-diff]"));
+    const coopBar = root.querySelector("[data-coop-bar]");
+    const skinTitleEl = root.querySelector("[data-skin-title]");
+    const pickSlotBtns = Array.from(root.querySelectorAll("[data-pick-slot]"));
+    const p1NameEl = root.querySelector("[data-p1-name]");
+    const p2NameEl = root.querySelector("[data-p2-name]");
     const avatarEl = root.querySelector(".f4-avatar");
     avatarEl.addEventListener("error", () => { avatarEl.src = LULU_IMG_FALLBACK; }, { once: true });
 
@@ -1155,6 +1200,8 @@
     let mode = "solo";
     let diffId = "normal";
     let selectedSkin = HERO_SKINS[0].id;
+    let selectedSkinP2 = HERO_SKINS[1].id;
+    let activePickSlot = 0;
     let running = false;
     let paused = false;
     let pausedByCrown = false;
@@ -1195,12 +1242,13 @@
     }
 
     function createPlayer(slot) {
-      const skinId = slot === 0 ? selectedSkin : (selectedSkin === "clown" ? "ribbon" : "clown");
+      const skinId = slot === 0 ? selectedSkin : selectedSkinP2;
       return {
         slot,
         skinId,
         alive: true,
         reviveProgress: 0,
+        reviveCount: 0,
         x: mode === "coop" ? (slot === 0 ? W * 0.36 : W * 0.64) : W * 0.5,
         y: H * 0.52,
         vx: 0,
@@ -1222,6 +1270,10 @@
         chomp: 0,
         trail: [],
       };
+    }
+
+    function getReviveTarget(p) {
+      return ((p.reviveCount || 0) + 1) * 10;
     }
 
     function spawnParticles(x, y, color, count, speed = 130) {
@@ -1248,6 +1300,12 @@
       let r = MIN_RADIUS;
       for (const p of players) if (p.alive && p.radius > r) r = p.radius;
       return r;
+    }
+
+    function minAliveRadius() {
+      let r = Infinity;
+      for (const p of players) if (p.alive && p.radius < r) r = p.radius;
+      return r === Infinity ? MIN_RADIUS : r;
     }
 
     function sizeTiersForSpecies(sp) {
@@ -1284,18 +1342,21 @@
 
     function scheduleNaturalWave() {
       const activeCount = fishes.filter((f) => !f.golden && !f.sardine).length;
-      if (activeCount >= 18) {
+      const coop = mode === "coop";
+      if (activeCount >= (coop ? 28 : 18)) {
         nextWaveTimer = 1.4;
         return;
       }
-      const pR = maxAliveRadius();
-      const batchSize = randInt(3, 6);
+      const maxR = maxAliveRadius();
+      const minR = coop ? minAliveRadius() : maxR;
+      const batchSize = coop ? randInt(5, 8) : randInt(3, 6);
       const usedY = [];
       let delayAcc = 0;
 
       for (let i = 0; i < batchSize; i += 1) {
-        const forceEdible = i < Math.ceil(batchSize * 0.62);
-        const pick = pickNpcSpecies(pR, forceEdible);
+        const forSmaller = coop && i % 2 === 1;
+        const forceEdible = forSmaller || i < Math.ceil(batchSize * 0.62);
+        const pick = pickNpcSpecies(forSmaller ? minR : maxR, forceEdible);
         const isGiant = pick.r >= 55;
         let laneY;
         if (isGiant) {
@@ -1317,7 +1378,7 @@
         });
         delayAcc += rand(0.45, 0.95);
       }
-      nextWaveTimer = delayAcc + rand(2.0, 3.2);
+      nextWaveTimer = delayAcc + (coop ? rand(1.4, 2.4) : rand(2.0, 3.2));
     }
 
     function spawnNpcNow(spec) {
@@ -2057,16 +2118,17 @@
               const mate = players[1 - p.slot];
               if (mate && !mate.alive) {
                 mate.reviveProgress += 1;
-                if (mate.reviveProgress >= 5) {
+                if (mate.reviveProgress >= getReviveTarget(mate)) {
                   mate.alive = true;
                   mate.lives = 2;
                   mate.invuln = 3.0;
                   mate.reviveProgress = 0;
+                  mate.reviveCount = (mate.reviveCount || 0) + 1;
                   mate.x = clamp(p.x + 64, 60, W - 60);
                   mate.y = p.y;
                   sfxRankUp();
                   spawnParticles(mate.x, mate.y, "#ff99cc", 22, 160);
-                  hostApi?.showToast?.("💞 合作救援成功！小伙伴温暖复活啦！");
+                  hostApi?.showToast?.(`💞 合作救援成功！小伙伴第 ${mate.reviveCount} 次温暖复活啦！`);
                 }
               }
             }
@@ -2395,7 +2457,7 @@
         ctx.fillStyle = "#ffe599";
         ctx.font = "900 13.5px 'Microsoft YaHei UI', sans-serif";
         const pLabel = mode === "coop" ? `P${p.slot + 1}` : "玩家1";
-        ctx.fillText(`${pLabel} ${p.alive ? "♥".repeat(p.lives) : `救${p.reviveProgress}/5`}`, px + 62, by + 28);
+        ctx.fillText(`${pLabel} ${p.alive ? "♥".repeat(p.lives) : `救${p.reviveProgress}/${getReviveTarget(p)}`}`, px + 62, by + 28);
 
         ctx.fillStyle = "#5c3310";
         ctx.beginPath();
@@ -2502,10 +2564,17 @@
           if (Math.floor(p.invuln * 12) % 2 === 0) ctx.globalAlpha = 0.52;
         }
         if (p.growFlash > 0) {
-          ctx.strokeStyle = `rgba(255, 232, 110, ${p.growFlash * 0.85})`;
+          const expand = 1 - p.growFlash;
+          ctx.strokeStyle = `rgba(255, 232, 110, ${p.growFlash * 0.90})`;
           ctx.lineWidth = 3.5;
           ctx.beginPath();
-          ctx.arc(p.x, p.y, p.radius * (1.2 + (1 - p.growFlash) * 1.3), 0, TAU);
+          ctx.arc(p.x, p.y, p.radius * (1.18 + expand * 1.35), 0, TAU);
+          ctx.stroke();
+
+          ctx.strokeStyle = `rgba(125, 249, 255, ${p.growFlash * 0.72})`;
+          ctx.lineWidth = 2.2;
+          ctx.beginPath();
+          ctx.arc(p.x, p.y, p.radius * (1.04 + expand * 0.95), 0, TAU);
           ctx.stroke();
         }
         if (p.magnetTimer > 0) {
@@ -2579,11 +2648,59 @@
     window.addEventListener("keyup", onKeyUp);
     window.addEventListener("blur", onBlur);
 
+    function syncSkinPickerUI() {
+      const isCoop = mode === "coop";
+      if (coopBar) coopBar.hidden = !isCoop;
+      if (skinTitleEl) {
+        skinTitleEl.textContent = isCoop
+          ? "2. 请分别为 P1、P2 选择专属主角鱼（7 款可选，支持同款或搭档）"
+          : "2. 选择你的专属主角鱼（7 款可选，绝不与海里其他鱼撞脸）";
+      }
+      const p1Obj = HERO_SKINS.find((s) => s.id === selectedSkin) || HERO_SKINS[0];
+      const p2Obj = HERO_SKINS.find((s) => s.id === selectedSkinP2) || HERO_SKINS[1];
+      if (p1NameEl) p1NameEl.textContent = `${p1Obj.icon} ${p1Obj.name}`;
+      if (p2NameEl) p2NameEl.textContent = `${p2Obj.icon} ${p2Obj.name}`;
+
+      pickSlotBtns.forEach((b) => {
+        b.setAttribute("aria-pressed", String(Number(b.dataset.pickSlot) === activePickSlot));
+      });
+
+      const currentTargetSkin = isCoop && activePickSlot === 1 ? selectedSkinP2 : selectedSkin;
+      skinBtns.forEach((b) => {
+        const sid = b.dataset.skin;
+        b.setAttribute("aria-pressed", String(sid === currentTargetSkin));
+        const tagBox = b.querySelector("[data-skin-tags]");
+        if (tagBox) {
+          if (!isCoop) {
+            tagBox.innerHTML = "";
+          } else {
+            const tags = [];
+            if (sid === selectedSkin) tags.push('<span class="f4-skin-tag is-p1">P1</span>');
+            if (sid === selectedSkinP2) tags.push('<span class="f4-skin-tag is-p2">P2</span>');
+            tagBox.innerHTML = tags.join("");
+          }
+        }
+      });
+    }
+
+    pickSlotBtns.forEach((btn) => {
+      btn.addEventListener("click", () => {
+        ensureAudio();
+        activePickSlot = Number(btn.dataset.pickSlot) === 1 ? 1 : 0;
+        syncSkinPickerUI();
+      });
+    });
+
     skinBtns.forEach((btn) => {
       btn.addEventListener("click", () => {
         ensureAudio();
-        selectedSkin = btn.dataset.skin || HERO_SKINS[0].id;
-        skinBtns.forEach((b) => b.setAttribute("aria-pressed", String(b === btn)));
+        const picked = btn.dataset.skin || HERO_SKINS[0].id;
+        if (mode === "coop" && activePickSlot === 1) {
+          selectedSkinP2 = picked;
+        } else {
+          selectedSkin = picked;
+        }
+        syncSkinPickerUI();
       });
     });
     modeBtns.forEach((btn) => {
@@ -2591,8 +2708,10 @@
         ensureAudio();
         mode = btn.dataset.mode === "coop" ? "coop" : "solo";
         modeBtns.forEach((b) => b.setAttribute("aria-pressed", String(b === btn)));
+        syncSkinPickerUI();
       });
     });
+    syncSkinPickerUI();
     diffBtns.forEach((btn) => {
       btn.addEventListener("click", () => {
         ensureAudio();
