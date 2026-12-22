@@ -374,6 +374,25 @@ def bundle_task_zip_bytes(task: Dict[str, Any], submissions: List[Dict[str, Any]
     return output.getvalue()
 
 
+def delete_archived_homework_file(task_folder: str, saved_path: str) -> bool:
+    """安全删除任务归档目录内的指定作业文件（严格防越界，绝不删目录外文件）。"""
+    if not task_folder or not saved_path:
+        return False
+    try:
+        folder = Path(task_folder).expanduser().resolve()
+        target = Path(saved_path).expanduser().resolve()
+        if target == folder or not target.is_relative_to(folder):
+            return False
+        if not target.exists() and not target.is_symlink():
+            return False
+        if target.is_dir():
+            return False
+        target.unlink()
+        return True
+    except (OSError, RuntimeError, ValueError):
+        return False
+
+
 def open_local_folder(folder_path: str) -> Tuple[bool, str]:
     """确保本地目录存在，并在 Windows 中拉到前台打开资源管理器。"""
     if not folder_path:

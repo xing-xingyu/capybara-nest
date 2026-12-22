@@ -80,6 +80,7 @@ from core.database import (
     delete_study_checkin,
     expense_exists,
     get_all_settings,
+    get_homework_submission,
     get_homework_task,
     get_quant_image,
     get_quant_record,
@@ -97,6 +98,7 @@ from core.database import (
     list_students,
     list_study_checkins,
     replace_all_students,
+    replace_student_homework_submission,
     resolve_real_current_semester,
     set_current_semester,
     update_course,
@@ -109,6 +111,7 @@ from core.homework_utils import (
     build_homework_status,
     build_task_folder_path,
     bundle_task_zip_bytes,
+    delete_archived_homework_file,
     extract_and_archive_zip_bytes,
     make_online_submission_item,
     make_paper_submission_item,
@@ -1342,9 +1345,37 @@ def api_homework_task_detail(task_id: int):
     return jsonify({"task": task, "status": status})
 
 
+def _cleanup_replaced_homework_files(
+    task_folder: str, replaced_rows: list[Dict[str, Any]], keep_path: str = ""
+) -> int:
+    """当同一同学重交作业替换旧记录时，安全清理不再指向当前文件的硬盘旧作业。"""
+    keep_resolved = None
+    if keep_path:
+        try:
+            keep_resolved = os.path.normcase(os.path.realpath(keep_path))
+        except OSError:
+            keep_resolved = None
+    removed = 0
+    seen_paths = set()
+    for row in replaced_rows or []:
+        old_path = str(row.get("saved_path") or "").strip()
+        if not old_path:
+            continue
+        try:
+            norm_old = os.path.normcase(os.path.realpath(old_path))
+        except OSError:
+            continue
+        if norm_old == keep_resolved or norm_old in seen_paths:
+            continue
+        seen_paths.add(norm_old)
+        if delete_archived_homework_file(task_folder, old_path):
+            removed += 1
+    return removed
+
+
 @api_bp.route("/homework/tasks/<int:task_id>/upload", methods=["POST"])
 def api_homework_upload(task_id: int):
-    """批量上传同学作业文件，自动匹配班级点名册并按规则归档。"""
+    """批量上传同学作业文件，自动匹配班级点名册并按规则归档（同人重交自动覆盖旧记录与旧文件）。"""
     task = get_homework_task(task_id)
     if not task:
         return jsonify({"ok": False, "error": "作业任务不存在"}), 404
@@ -1358,6 +1389,7 @@ def api_homework_upload(task_id: int):
     uploaded = 0
     matched = 0
     unmatched = 0
+    replaced_count = 0
 
     for f in files:
         if not f or not f.filename:
@@ -1372,19 +1404,28 @@ def api_homework_upload(task_id: int):
             overwrite_same_student=(rename_rule == "id_name"),
         )
         info["task_id"] = task_id
-        add_homework_submission(info)
+        _, replaced_rows = replace_student_homework_submission(info)
+        if replaced_rows:
+            replaced_count += 1
+            _cleanup_replaced_homework_files(task["folder_path"], replaced_rows, keep_path=info.get("saved_path", ""))
         uploaded += 1
         if info["matched"]:
             matched += 1
         else:
             unmatched += 1
 
-    return jsonify({"ok": True, "uploaded": uploaded, "matched": matched, "unmatched": unmatched})
+    return jsonify({
+        "ok": True,
+        "uploaded": uploaded,
+        "matched": matched,
+        "unmatched": unmatched,
+        "replaced": replaced_count,
+    })
 
 
 @api_bp.route("/homework/tasks/<int:task_id>/upload-zip", methods=["POST"])
 def api_homework_upload_zip(task_id: int):
-    """拖入整班作业 .zip 压缩包自动拆包匹配 76 人并归档。"""
+    """拖入整班作业 .zip 压缩包自动拆包匹配并归档（同人重交自动覆盖旧记录与旧文件）。"""
     task = get_homework_task(task_id)
     if not task:
         return jsonify({"ok": False, "error": "作业任务不存在"}), 404
@@ -1406,14 +1447,24 @@ def api_homework_upload_zip(task_id: int):
 
     matched = 0
     unmatched = 0
+    replaced_count = 0
     for info in items:
         info["task_id"] = task_id
-        add_homework_submission(info)
+        _, replaced_rows = replace_student_homework_submission(info)
+        if replaced_rows:
+            replaced_count += 1
+            _cleanup_replaced_homework_files(task["folder_path"], replaced_rows, keep_path=info.get("saved_path", ""))
         if info["matched"]:
             matched += 1
         else:
             unmatched += 1
-    return jsonify({"ok": True, "uploaded": len(items), "matched": matched, "unmatched": unmatched})
+    return jsonify({
+        "ok": True,
+        "uploaded": len(items),
+        "matched": matched,
+        "unmatched": unmatched,
+        "replaced": replaced_count,
+    })
 
 
 @api_bp.route("/homework/tasks/<int:task_id>/paper", methods=["POST"])
@@ -1433,7 +1484,9 @@ def api_homework_mark_paper(task_id: int):
         if mode == "online"
         else make_paper_submission_item(task_id, sid, sname)
     )
-    sub_id = add_homework_submission(item)
+    sub_id, replaced_rows = replace_student_homework_submission(item)
+    if replaced_rows:
+        _cleanup_replaced_homework_files(task["folder_path"], replaced_rows)
     return jsonify({"ok": True, "id": sub_id}), 201
 
 
@@ -1449,15 +1502,39 @@ def api_homework_mark_online(task_id: int):
     if not sid or not sname:
         return jsonify({"ok": False, "error": "缺少学号或姓名"}), 400
     item = make_online_submission_item(task_id, sid, sname)
-    sub_id = add_homework_submission(item)
+    sub_id, replaced_rows = replace_student_homework_submission(item)
+    if replaced_rows:
+        _cleanup_replaced_homework_files(task["folder_path"], replaced_rows)
     return jsonify({"ok": True, "id": sub_id}), 201
 
 
 @api_bp.route("/homework/submissions/<int:sub_id>", methods=["DELETE"])
 def api_homework_delete_submission(sub_id: int):
-    """删除单条作业提交索引记录。"""
+    """删除单条作业提交记录，并同步安全删除本地归档文件夹中对应的作业文件。"""
+    sub = get_homework_submission(sub_id)
+    if not sub:
+        return jsonify({"ok": False, "error": "记录不存在"}), 404
+
+    task = get_homework_task(int(sub["task_id"]))
     ok = delete_homework_submission(sub_id)
-    return (jsonify({"ok": True}), 200) if ok else (jsonify({"ok": False, "error": "记录不存在"}), 404)
+    if not ok:
+        return jsonify({"ok": False, "error": "记录不存在"}), 404
+
+    file_deleted = False
+    saved_path = str(sub.get("saved_path") or "").strip()
+    if saved_path and task and task.get("folder_path"):
+        # 若该任务中已无其他记录引用同一路径，则同步删除硬盘里的归档文件
+        remaining = list_homework_submissions(int(sub["task_id"]))
+        norm_target = os.path.normcase(os.path.realpath(saved_path))
+        still_referenced = any(
+            str(r.get("saved_path") or "").strip()
+            and os.path.normcase(os.path.realpath(str(r.get("saved_path")))) == norm_target
+            for r in remaining
+        )
+        if not still_referenced:
+            file_deleted = delete_archived_homework_file(task["folder_path"], saved_path)
+
+    return jsonify({"ok": True, "file_deleted": file_deleted}), 200
 
 
 @api_bp.route("/homework/tasks/<int:task_id>/zip", methods=["GET"])

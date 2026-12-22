@@ -1140,6 +1140,62 @@ def add_homework_submission(item: Dict[str, Any], db_path: str = DB_PATH) -> int
     return new_id
 
 
+def get_homework_submission(sub_id: int, db_path: str = DB_PATH) -> Optional[Dict[str, Any]]:
+    """按 ID 查询单条作业提交记录。"""
+    conn = get_connection(db_path)
+    row = conn.execute("SELECT * FROM homework_submissions WHERE id = ?", (int(sub_id),)).fetchone()
+    conn.close()
+    return dict(row) if row else None
+
+
+def replace_student_homework_submission(
+    item: Dict[str, Any], db_path: str = DB_PATH
+) -> tuple[int, List[Dict[str, Any]]]:
+    """
+    登记作业提交记录；若为同一任务中同一已匹配学号的重交，
+    删除该学号此前的全部旧提交记录（含跨扩展名旧文件、纸质/线上标记），
+    并返回 (新记录ID, 被覆盖的旧记录列表) 以便同步清理硬盘旧文件。
+    """
+    now_str = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+    conn = get_connection(db_path)
+    cur = conn.cursor()
+    replaced_rows: List[Dict[str, Any]] = []
+    student_id = str(item.get("student_id") or "").strip()
+    if student_id and item.get("matched"):
+        old_rows = cur.execute(
+            "SELECT * FROM homework_submissions WHERE task_id = ? AND student_id = ?",
+            (int(item["task_id"]), student_id),
+        ).fetchall()
+        replaced_rows = [dict(r) for r in old_rows]
+        if replaced_rows:
+            cur.execute(
+                "DELETE FROM homework_submissions WHERE task_id = ? AND student_id = ?",
+                (int(item["task_id"]), student_id),
+            )
+    cur.execute(
+        """
+        INSERT INTO homework_submissions
+            (task_id, student_id, student_name, original_filename, saved_filename, saved_path, file_size, matched, submitted_at)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+        """,
+        (
+            int(item["task_id"]),
+            student_id,
+            item.get("student_name", ""),
+            item["original_filename"],
+            item["saved_filename"],
+            item["saved_path"],
+            int(item.get("file_size", 0)),
+            1 if item.get("matched") else 0,
+            now_str,
+        ),
+    )
+    row_id = cur.lastrowid
+    conn.commit()
+    conn.close()
+    return int(row_id), replaced_rows
+
+
 def delete_homework_submission(sub_id: int, db_path: str = DB_PATH) -> bool:
     """删除单条作业提交索引记录。"""
     conn = get_connection(db_path)

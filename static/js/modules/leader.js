@@ -227,7 +227,7 @@ function renderHomeworkTables() {
             <td class="muted-text">${escapeHtml(sub.original_filename)}</td>
             <td class="muted-text">${formatBytes(sub.file_size)}</td>
             <td class="muted-text">${escapeHtml((sub.submitted_at || "").slice(5, 16))}</td>
-            <td><button class="btn-mini" type="button" onclick="removeHwSubmission(${sub.id})">删除</button></td>
+            <td><button class="btn-mini" type="button" onclick="removeHwSubmission(${sub.id}, ${sub.saved_path ? "true" : "false"})">删除</button></td>
           </tr>`
       )
       .join("");
@@ -254,7 +254,7 @@ function renderHomeworkTables() {
             <td><code>${escapeHtml(sub.saved_filename)}</code></td>
             <td class="muted-text">${formatBytes(sub.file_size)}</td>
             <td class="muted-text">${escapeHtml((sub.submitted_at || "").slice(5, 16))}</td>
-            <td><button class="btn-mini" type="button" onclick="removeHwSubmission(${sub.id})">删除</button></td>
+            <td><button class="btn-mini" type="button" onclick="removeHwSubmission(${sub.id}, ${sub.saved_path ? "true" : "false"})">删除</button></td>
           </tr>`
       )
       .join("");
@@ -369,7 +369,8 @@ async function handleHwUploadFiles(fileList) {
       method: "POST",
       body: fd,
     });
-    showToast(`成功归档 ${res.uploaded} 份作业（精准匹配 ${res.matched} 人，未识别 ${res.unmatched} 份）📝`);
+    const replacedTip = res.replaced ? `，覆盖旧作业 ${res.replaced} 人` : "";
+    showToast(`成功归档 ${res.uploaded} 份作业（精准匹配 ${res.matched} 人${replacedTip}，未识别 ${res.unmatched} 份）📝`);
     await loadHomeworkPage(state.hwActiveTaskId);
   } catch (err) {
     showToast(err.message);
@@ -420,7 +421,8 @@ async function handleHwZipUpload(file) {
       method: "POST",
       body: fd,
     });
-    showToast(`ZIP 拆包完成！共归档 ${res.uploaded} 份（匹配 ${res.matched} 人，未识别 ${res.unmatched} 份）📦`);
+    const replacedTip = res.replaced ? `，覆盖旧作业 ${res.replaced} 人` : "";
+    showToast(`ZIP 拆包完成！共归档 ${res.uploaded} 份（匹配 ${res.matched} 人${replacedTip}，未识别 ${res.unmatched} 份）📦`);
     await loadHomeworkPage(state.hwActiveTaskId);
   } catch (err) {
     await showXiaoyuAlert(err.message, "⚠️ ZIP 拆包失败");
@@ -430,15 +432,18 @@ async function handleHwZipUpload(file) {
   }
 }
 
-window.removeHwSubmission = async function (subId) {
-  const ok = await showConfirmDialog("确定移除这条提交索引记录吗？（仅移除列表记录，保留硬盘原文件）", {
-    doubleConfirm: false,
+window.removeHwSubmission = async function (subId, hasDiskFile = true) {
+  const msg = hasDiskFile
+    ? "确定删除这条作业提交记录吗？（将同时从硬盘归档文件夹中永久删除对应作业文件）"
+    : "确定移除这条「线上/纸质已交」登记记录吗？（移除后该同学将回到未交名单）";
+  const ok = await showConfirmDialog(msg, {
+    doubleConfirm: Boolean(hasDiskFile),
     danger: true,
-    okText: "确认移除",
+    okText: hasDiskFile ? "确认删除文件" : "确认移除",
   });
   if (!ok) return;
-  await apiJson(`/api/homework/submissions/${subId}`, { method: "DELETE" });
-  showToast("已移除该条提交记录");
+  const res = await apiJson(`/api/homework/submissions/${subId}`, { method: "DELETE" });
+  showToast(res.file_deleted ? "已删除提交记录及硬盘对应作业文件 🗑️" : "已移除该条提交记录");
   loadHomeworkPage(state.hwActiveTaskId);
 };
 

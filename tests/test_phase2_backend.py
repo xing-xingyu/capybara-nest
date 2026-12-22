@@ -393,6 +393,59 @@ class SubmissionAndQuantTests(DatabaseCase):
         with ZipFile(io.BytesIO(payload)) as archive:
             self.assertEqual(archive.namelist(), [])
 
+    def test_delete_submission_removes_archived_file_and_blocks_outside_folder(self):
+        from core import homework_utils
+
+        task_id = self.add_task("删文件测试")
+        task = database.get_homework_task(task_id, self.db_path)
+        item = homework_utils.archive_homework_bytes(
+            b"draft", "陈晨.pdf", task["folder_path"], list(STUDENTS)
+        )
+        archived = Path(item["saved_path"])
+        self.assertTrue(archived.is_file())
+        self.assertTrue(homework_utils.delete_archived_homework_file(task["folder_path"], str(archived)))
+        self.assertFalse(archived.exists())
+
+        outside = self.root / "outside_keep.txt"
+        outside.write_bytes(b"keep")
+        self.assertFalse(homework_utils.delete_archived_homework_file(task["folder_path"], str(outside)))
+        self.assertTrue(outside.is_file())
+
+    def test_replace_student_submission_overwrites_cross_format_and_online_marker(self):
+        from core import homework_utils
+        import app as app_module
+
+        task_id = self.add_task("跨格式覆盖测试")
+        task = database.get_homework_task(task_id, self.db_path)
+        online = homework_utils.make_online_submission_item(task_id, "10", "陈晨")
+        _, r0 = database.replace_student_homework_submission(online, self.db_path)
+        self.assertEqual(r0, [])
+
+        pdf_item = homework_utils.archive_homework_bytes(
+            b"v1-pdf", "陈晨.pdf", task["folder_path"], list(STUDENTS)
+        )
+        pdf_item["task_id"] = task_id
+        _, r1 = database.replace_student_homework_submission(pdf_item, self.db_path)
+        self.assertEqual(len(r1), 1)
+        self.assertEqual(r1[0]["saved_filename"], "[线上已交]")
+
+        docx_item = homework_utils.archive_homework_bytes(
+            b"v2-docx", "陈晨.docx", task["folder_path"], list(STUDENTS)
+        )
+        docx_item["task_id"] = task_id
+        _, r2 = database.replace_student_homework_submission(docx_item, self.db_path)
+        self.assertEqual(len(r2), 1)
+        removed = app_module._cleanup_replaced_homework_files(
+            task["folder_path"], r2, keep_path=docx_item["saved_path"]
+        )
+        self.assertEqual(removed, 1)
+        self.assertFalse(Path(pdf_item["saved_path"]).exists())
+        self.assertTrue(Path(docx_item["saved_path"]).is_file())
+
+        subs = database.list_homework_submissions(task_id, self.db_path)
+        self.assertEqual(len(subs), 1)
+        self.assertEqual(subs[0]["saved_filename"], "10_陈晨.docx")
+
     def test_delete_quant_image_keeps_original_and_other_image_index(self):
         self.add_quant_record("篮球赛执勤")
         record_id = database.list_quant_records(db_path=self.db_path)[0]["id"]
