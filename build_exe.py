@@ -3,7 +3,8 @@
 PyInstaller 独立可执行程序（.exe）一键打包脚本（build_exe.py）
 说明：
 - 自动将 3D 噜噜头像转换为多尺寸 Windows 图标（capybara.ico）作为程序图标；
-- 自动打包 Flask 模板、静态资源（含 10 张 3D 噜噜图片/GIF）、预置班级点名册、
+- 使用 `--noconsole` 无黑框模式配合 `launcher.py` 启动暖奶油水豚温泉动画窗；
+- 自动打包 Flask 模板、静态资源（含 3D 噜噜 Logo/GIF 与游戏素材）、预置班级点名册、
   python-docx 内置 Word 模板及 rapidocr_onnxruntime 离线 OCR 模型；
 - 生成的 dist/水豚小窝/水豚小窝.exe 可在未安装 Python 环境的 Windows 电脑上双击运行并自动打开浏览器。
 """
@@ -53,6 +54,7 @@ def main() -> None:
         "PyInstaller",
         "--noconfirm",
         "--clean",
+        "--noconsole",
         "--name",
         "水豚小窝",
         "--add-data",
@@ -71,13 +73,15 @@ def main() -> None:
         "openpyxl.cell._writer",
         "--hidden-import",
         "matplotlib.backends.backend_agg",
+        "--hidden-import",
+        "PIL._tkinter_finder",
     ]
     if ico_path and os.path.isfile(ico_path):
-        cmd.extend(["--icon", ico_path])
+        cmd.extend(["--icon", ico_path, "--add-data", f"{ico_path}{sep}."])
 
-    cmd.append(os.path.join(root, "app.py"))
+    cmd.append(os.path.join(root, "launcher.py"))
 
-    print("开始打包《水豚小窝 v2.2》独立可执行程序...")
+    print("开始打包《水豚小窝》无黑框动画启动版独立可执行程序...")
     print("执行命令:", " ".join(cmd))
     subprocess.run(cmd, cwd=root, check=True)
     print("\n打包完成！可执行程序位于：", os.path.join(root, "dist", "水豚小窝", "水豚小窝.exe"))
