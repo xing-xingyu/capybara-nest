@@ -254,18 +254,37 @@ def extract_and_archive_zip_bytes(
     ]
 
 
-def make_paper_submission_item(task_id: int, student_id: str, student_name: str) -> Dict[str, Any]:
-    """为线下交作业的学生生成可直接登记的提交记录。"""
+def make_manual_submission_item(
+    task_id: int, student_id: str, student_name: str, mode: str = "paper"
+) -> Dict[str, Any]:
+    """为无需本地文件归档的同学（线下纸质 / 线上平台已交）生成可直接登记的提交记录。"""
+    normalized = str(mode or "paper").strip().lower()
+    if normalized == "online":
+        original_label = "线上平台提交"
+        saved_label = "[线上已交]"
+    else:
+        original_label = "线下纸质提交"
+        saved_label = "[纸质版已交]"
     return {
         "task_id": task_id,
         "student_id": student_id,
         "student_name": student_name,
-        "original_filename": "线下纸质提交",
-        "saved_filename": "[纸质版已交]",
+        "original_filename": original_label,
+        "saved_filename": saved_label,
         "saved_path": "",
         "file_size": 0,
         "matched": 1,
     }
+
+
+def make_paper_submission_item(task_id: int, student_id: str, student_name: str) -> Dict[str, Any]:
+    """为线下交作业的学生生成可直接登记的提交记录。"""
+    return make_manual_submission_item(task_id, student_id, student_name, mode="paper")
+
+
+def make_online_submission_item(task_id: int, student_id: str, student_name: str) -> Dict[str, Any]:
+    """为已在线上平台提交作业的学生生成可直接登记的提交记录。"""
+    return make_manual_submission_item(task_id, student_id, student_name, mode="online")
 
 
 def build_homework_status(

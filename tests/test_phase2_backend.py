@@ -372,6 +372,27 @@ class SubmissionAndQuantTests(DatabaseCase):
             self.assertEqual(archive.namelist(), ["10_陈晨.pdf"])
             self.assertEqual(archive.read("10_陈晨.pdf"), b"report")
 
+    def test_online_submission_counts_as_submitted_and_is_skipped_in_zip(self):
+        from core import homework_utils
+
+        task_id = self.add_task("线上实验")
+        task = database.get_homework_task(task_id, self.db_path)
+        online = homework_utils.make_online_submission_item(task_id, "2", "林晓")
+        self.assertEqual(online, {
+            "task_id": task_id, "student_id": "2", "student_name": "林晓",
+            "saved_filename": "[线上已交]", "original_filename": "线上平台提交",
+            "saved_path": "", "file_size": 0, "matched": 1,
+        })
+        database.add_homework_submission(online, self.db_path)
+        submissions = database.list_homework_submissions(task_id, self.db_path)
+        status = homework_utils.build_homework_status(task, submissions, list(STUDENTS))
+        self.assertEqual(status["submitted_count"], 1)
+        self.assertEqual([row["student_id"] for row in status["submitted_students"]], ["2"])
+        self.assertNotIn("2", [row["student_id"] for row in status["missing_students"]])
+        payload = homework_utils.bundle_task_zip_bytes(task, submissions)
+        with ZipFile(io.BytesIO(payload)) as archive:
+            self.assertEqual(archive.namelist(), [])
+
     def test_delete_quant_image_keeps_original_and_other_image_index(self):
         self.add_quant_record("篮球赛执勤")
         record_id = database.list_quant_records(db_path=self.db_path)[0]["id"]

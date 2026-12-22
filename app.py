@@ -110,6 +110,7 @@ from core.homework_utils import (
     build_task_folder_path,
     bundle_task_zip_bytes,
     extract_and_archive_zip_bytes,
+    make_online_submission_item,
     make_paper_submission_item,
     open_local_folder,
 )
@@ -1426,7 +1427,28 @@ def api_homework_mark_paper(task_id: int):
     sname = str(payload.get("student_name", "")).strip()
     if not sid or not sname:
         return jsonify({"ok": False, "error": "缺少学号或姓名"}), 400
-    item = make_paper_submission_item(task_id, sid, sname)
+    mode = str(payload.get("mode", "paper")).strip().lower()
+    item = (
+        make_online_submission_item(task_id, sid, sname)
+        if mode == "online"
+        else make_paper_submission_item(task_id, sid, sname)
+    )
+    sub_id = add_homework_submission(item)
+    return jsonify({"ok": True, "id": sub_id}), 201
+
+
+@api_bp.route("/homework/tasks/<int:task_id>/online", methods=["POST"])
+def api_homework_mark_online(task_id: int):
+    """未交名单一键标记某位同学为「线上已交」。"""
+    task = get_homework_task(task_id)
+    if not task:
+        return jsonify({"ok": False, "error": "作业任务不存在"}), 404
+    payload = request.get_json(silent=True) or {}
+    sid = str(payload.get("student_id", "")).strip()
+    sname = str(payload.get("student_name", "")).strip()
+    if not sid or not sname:
+        return jsonify({"ok": False, "error": "缺少学号或姓名"}), 400
+    item = make_online_submission_item(task_id, sid, sname)
     sub_id = add_homework_submission(item)
     return jsonify({"ok": True, "id": sub_id}), 201
 

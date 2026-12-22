@@ -135,13 +135,157 @@ function formatBytes(sz) {
 }
 
 function switchHwTab(tabName) {
+  state.hwActiveTab = tabName;
   document.querySelectorAll("[data-hw-tab]").forEach((b) => {
     b.classList.toggle("active", b.dataset.hwTab === tabName);
   });
   document.querySelectorAll(".hw-tab-pane").forEach((p) => {
     p.classList.toggle("active", p.id === `hwTab-${tabName}`);
   });
+  if (state.hwCurrentStatus) renderHomeworkTables();
 }
+
+function renderHwSavedNameBadge(savedName) {
+  const txt = String(savedName || "");
+  if (txt === "[线上已交]") {
+    return `<span class="pill" style="background:rgba(14,165,233,0.14);color:#0369a1;border:1px solid rgba(14,165,233,0.34);font-weight:700;">🌐 ${escapeHtml(txt)}</span>`;
+  }
+  if (txt === "[纸质版已交]") {
+    return `<span class="pill" style="background:rgba(245,158,11,0.15);color:#b45309;border:1px solid rgba(245,158,11,0.34);font-weight:700;">📄 ${escapeHtml(txt)}</span>`;
+  }
+  return `<code>${escapeHtml(txt)}</code>`;
+}
+
+function renderHomeworkTables() {
+  const st = state.hwCurrentStatus;
+  if (!st) return;
+
+  const rawKw = ($("hwSearchInput")?.value || "").trim();
+  const kw = rawKw.toLowerCase();
+  const clearBtn = $("hwSearchClearBtn");
+  if (clearBtn) clearBtn.style.display = rawKw ? "" : "none";
+
+  const matchStudent = (s) => {
+    if (!kw) return true;
+    const hay = `${s.student_id || ""} ${s.name || ""} ${s.phone || ""}`.toLowerCase();
+    return hay.includes(kw);
+  };
+
+  // 未交名单（学号升序）
+  const allMissing = st.missing_students || [];
+  const filteredMissing = allMissing.filter(matchStudent);
+  const mBody = $("hwMissingBody");
+  if (!allMissing.length) {
+    mBody.innerHTML = `<tr><td colspan="6" class="empty-hint">🎉 全班同学都交齐啦，辛苦学委！</td></tr>`;
+  } else if (!filteredMissing.length) {
+    mBody.innerHTML = `<tr><td colspan="6" class="empty-hint">未交名单中未找到匹配「${escapeHtml(rawKw)}」的同学（可点上方提示切换查看「已交归档」）</td></tr>`;
+  } else {
+    mBody.innerHTML = filteredMissing
+      .map(
+        (s, idx) => `
+          <tr>
+            <td class="muted-text">${idx + 1}</td>
+            <td><strong>${escapeHtml(s.student_id)}</strong></td>
+            <td><strong>${escapeHtml(s.name)}</strong></td>
+            <td><span class="gender-tag ${s.gender === "男" ? "gender-m" : "gender-f"}">${escapeHtml(s.gender || "-")}</span></td>
+            <td>${escapeHtml(s.phone || "-")}</td>
+            <td style="white-space:nowrap;">
+              <button class="btn-mini" type="button" onclick="markHwOnlineSubmitted('${escapeHtml(s.student_id)}','${escapeHtml(s.name)}')">🌐 线上已交</button>
+              <button class="btn-mini" type="button" onclick="markHwPaperSubmitted('${escapeHtml(s.student_id)}','${escapeHtml(s.name)}')">📄 纸质已交</button>
+              <button class="btn-mini" type="button" onclick="copyText('${escapeHtml(s.phone || s.name)}','联系方式')">复制联系</button>
+            </td>
+          </tr>`
+      )
+      .join("");
+  }
+
+  // 已交名单
+  const allSubRows = [];
+  for (const stu of st.submitted_students || []) {
+    for (const sub of stu.submissions || []) {
+      allSubRows.push({ stu, sub });
+    }
+  }
+  const filteredSubRows = allSubRows.filter(({ stu, sub }) => {
+    if (!kw) return true;
+    const hay = `${stu.student_id || ""} ${stu.name || ""} ${stu.phone || ""} ${sub.saved_filename || ""} ${sub.original_filename || ""}`.toLowerCase();
+    return hay.includes(kw);
+  });
+  const sBody = $("hwSubmittedBody");
+  if (!allSubRows.length) {
+    sBody.innerHTML = `<tr><td colspan="7" class="empty-hint">还没有归档作业文件，直接拖入上方上传区即可自动匹配归档～</td></tr>`;
+  } else if (!filteredSubRows.length) {
+    sBody.innerHTML = `<tr><td colspan="7" class="empty-hint">已交归档中未找到匹配「${escapeHtml(rawKw)}」的记录</td></tr>`;
+  } else {
+    sBody.innerHTML = filteredSubRows
+      .map(
+        ({ stu, sub }) => `
+          <tr>
+            <td><strong>${escapeHtml(stu.student_id)}</strong></td>
+            <td><strong>${escapeHtml(stu.name)}</strong></td>
+            <td>${renderHwSavedNameBadge(sub.saved_filename)}</td>
+            <td class="muted-text">${escapeHtml(sub.original_filename)}</td>
+            <td class="muted-text">${formatBytes(sub.file_size)}</td>
+            <td class="muted-text">${escapeHtml((sub.submitted_at || "").slice(5, 16))}</td>
+            <td><button class="btn-mini" type="button" onclick="removeHwSubmission(${sub.id})">删除</button></td>
+          </tr>`
+      )
+      .join("");
+  }
+
+  // 未识别文件
+  const allUnmatched = st.unmatched_submissions || [];
+  const filteredUnmatched = allUnmatched.filter((sub) => {
+    if (!kw) return true;
+    const hay = `${sub.original_filename || ""} ${sub.saved_filename || ""}`.toLowerCase();
+    return hay.includes(kw);
+  });
+  const uBody = $("hwUnmatchedBody");
+  if (!allUnmatched.length) {
+    uBody.innerHTML = `<tr><td colspan="5" class="empty-hint">全部上传文件均已精准匹配到班级同学 ✨</td></tr>`;
+  } else if (!filteredUnmatched.length) {
+    uBody.innerHTML = `<tr><td colspan="5" class="empty-hint">未识别文件中未找到匹配「${escapeHtml(rawKw)}」的文件</td></tr>`;
+  } else {
+    uBody.innerHTML = filteredUnmatched
+      .map(
+        (sub) => `
+          <tr>
+            <td><strong>${escapeHtml(sub.original_filename)}</strong></td>
+            <td><code>${escapeHtml(sub.saved_filename)}</code></td>
+            <td class="muted-text">${formatBytes(sub.file_size)}</td>
+            <td class="muted-text">${escapeHtml((sub.submitted_at || "").slice(5, 16))}</td>
+            <td><button class="btn-mini" type="button" onclick="removeHwSubmission(${sub.id})">删除</button></td>
+          </tr>`
+      )
+      .join("");
+  }
+
+  // 实时跨页签定位提示条
+  const hintBox = $("hwSearchHint");
+  if (hintBox) {
+    if (!kw) {
+      hintBox.style.display = "none";
+      hintBox.innerHTML = "";
+    } else {
+      const curTab = state.hwActiveTab || "missing";
+      const pills = [
+        `<span class="pill pill-soft">定位：未交 ${filteredMissing.length} · 已交 ${filteredSubRows.length}${filteredUnmatched.length ? ` · 未识别 ${filteredUnmatched.length}` : ""}</span>`,
+      ];
+      if (curTab !== "missing" && filteredMissing.length > 0) {
+        pills.push(`<button class="btn-mini" type="button" onclick="switchHwTab('missing')">👉 看未交 (${filteredMissing.length})</button>`);
+      }
+      if (curTab !== "submitted" && filteredSubRows.length > 0) {
+        pills.push(`<button class="btn-mini" type="button" onclick="switchHwTab('submitted')">👉 看已交 (${filteredSubRows.length})</button>`);
+      }
+      if (curTab !== "unmatched" && filteredUnmatched.length > 0) {
+        pills.push(`<button class="btn-mini" type="button" onclick="switchHwTab('unmatched')">👉 看未识别 (${filteredUnmatched.length})</button>`);
+      }
+      hintBox.innerHTML = pills.join("");
+      hintBox.style.display = "flex";
+    }
+  }
+}
+window.switchHwTab = switchHwTab;
 
 async function loadHomeworkPage(keepTaskId = null) {
   try {
@@ -206,75 +350,7 @@ async function loadHomeworkTaskDetail(taskId) {
     $("hwUnmatchedBadge").textContent = st.unmatched_count;
     $("hwReminderPreview").textContent = st.reminder_text || "";
 
-    // 未交名单表（学号升序）
-    const mBody = $("hwMissingBody");
-    if (!st.missing_students.length) {
-      mBody.innerHTML = `<tr><td colspan="6" class="empty-hint">🎉 全班同学都交齐啦，辛苦学委！</td></tr>`;
-    } else {
-      mBody.innerHTML = st.missing_students
-        .map(
-          (s, idx) => `
-          <tr>
-            <td class="muted-text">${idx + 1}</td>
-            <td><strong>${escapeHtml(s.student_id)}</strong></td>
-            <td><strong>${escapeHtml(s.name)}</strong></td>
-            <td><span class="gender-tag ${s.gender === "男" ? "gender-m" : "gender-f"}">${escapeHtml(s.gender || "-")}</span></td>
-            <td>${escapeHtml(s.phone || "-")}</td>
-            <td>
-              <button class="btn-mini" type="button" onclick="markHwPaperSubmitted('${escapeHtml(s.student_id)}','${escapeHtml(s.name)}')">📄 标已交纸质</button>
-              <button class="btn-mini" type="button" onclick="copyText('${escapeHtml(s.phone || s.name)}','联系方式')">复制联系</button>
-            </td>
-          </tr>`
-        )
-        .join("");
-    }
-
-    // 已交名单表
-    const sBody = $("hwSubmittedBody");
-    const subRows = [];
-    for (const stu of st.submitted_students || []) {
-      for (const sub of stu.submissions || []) {
-        subRows.push({ stu, sub });
-      }
-    }
-    if (!subRows.length) {
-      sBody.innerHTML = `<tr><td colspan="7" class="empty-hint">还没有归档作业文件，直接拖入上方上传区即可自动匹配归档～</td></tr>`;
-    } else {
-      sBody.innerHTML = subRows
-        .map(
-          ({ stu, sub }) => `
-          <tr>
-            <td><strong>${escapeHtml(stu.student_id)}</strong></td>
-            <td><strong>${escapeHtml(stu.name)}</strong></td>
-            <td><code>${escapeHtml(sub.saved_filename)}</code></td>
-            <td class="muted-text">${escapeHtml(sub.original_filename)}</td>
-            <td class="muted-text">${formatBytes(sub.file_size)}</td>
-            <td class="muted-text">${escapeHtml((sub.submitted_at || "").slice(5, 16))}</td>
-            <td><button class="btn-mini" type="button" onclick="removeHwSubmission(${sub.id})">删除</button></td>
-          </tr>`
-        )
-        .join("");
-    }
-
-    // 未识别文件表
-    const uBody = $("hwUnmatchedBody");
-    const unmatched = st.unmatched_submissions || [];
-    if (!unmatched.length) {
-      uBody.innerHTML = `<tr><td colspan="5" class="empty-hint">全部上传文件均已精准匹配到班级同学 ✨</td></tr>`;
-    } else {
-      uBody.innerHTML = unmatched
-        .map(
-          (sub) => `
-          <tr>
-            <td><strong>${escapeHtml(sub.original_filename)}</strong></td>
-            <td><code>${escapeHtml(sub.saved_filename)}</code></td>
-            <td class="muted-text">${formatBytes(sub.file_size)}</td>
-            <td class="muted-text">${escapeHtml((sub.submitted_at || "").slice(5, 16))}</td>
-            <td><button class="btn-mini" type="button" onclick="removeHwSubmission(${sub.id})">删除</button></td>
-          </tr>`
-        )
-        .join("");
-    }
+    renderHomeworkTables();
   } catch (err) {
     showToast(err.message);
   }
@@ -312,6 +388,21 @@ window.markHwPaperSubmitted = async function (studentId, studentName) {
       body: JSON.stringify({ student_id: studentId, student_name: studentName }),
     });
     showToast(`已将「${studentName}」标为纸质版已交 📄`);
+    await loadHomeworkPage(state.hwActiveTaskId);
+  } catch (err) {
+    showToast(err.message);
+  }
+};
+
+window.markHwOnlineSubmitted = async function (studentId, studentName) {
+  if (!state.hwActiveTaskId) return;
+  try {
+    await apiJson(`/api/homework/tasks/${state.hwActiveTaskId}/online`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ student_id: studentId, student_name: studentName }),
+    });
+    showToast(`已将「${studentName}」标为线上已交 🌐`);
     await loadHomeworkPage(state.hwActiveTaskId);
   } catch (err) {
     showToast(err.message);
@@ -731,6 +822,15 @@ CapybaraRegistry.registerInit(() => {
     const txt = state.hwCurrentStatus?.reminder_text;
     if (!txt) return showToast("暂无可复制的催交通知");
     copyText(txt, "班群催交通知");
+  });
+  $("hwSearchInput")?.addEventListener("input", renderHomeworkTables);
+  $("hwSearchClearBtn")?.addEventListener("click", () => {
+    const inp = $("hwSearchInput");
+    if (inp) {
+      inp.value = "";
+      inp.focus();
+    }
+    renderHomeworkTables();
   });
   $("hwOpenFolderBtn").addEventListener("click", () => {
     const t = state.hwTasks.find((x) => x.id === state.hwActiveTaskId);
